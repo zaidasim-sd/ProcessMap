@@ -30,7 +30,7 @@ export function Landing() {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <h1>Understand your business. One process at a time.</h1>
+            <div className="hero-headline"><h1>Understand your business. <em>One process at a time.</em></h1><p className="hero-subnote">A clear view of how work happens is the first step toward making it better.</p></div>
             <div>
               <p className="lede">Visualize workflows, uncover bottlenecks and explore better ways of working, without complicated software.</p>
               <div className="row gap12 wrap">
@@ -51,7 +51,7 @@ export function Landing() {
             </div>
           </div>
 
-          <div className="product-frame" aria-label="Interactive example: purchase request to purchase order">
+          <div className="product-showcase"><div className="product-frame" aria-label="Interactive example: purchase request to purchase order">
             <div className="pf-bar">
               <span className="pf-title">Purchase Request to Purchase Order</span>
               <div className="seg sm" role="group" aria-label="Version">
@@ -100,7 +100,7 @@ export function Landing() {
                 <p className="fine">Fictional company and demonstration assumptions.</p>
               </aside>
             </div>
-          </div>
+          </div></div>
         </section>
 
         <section className="values">
@@ -109,7 +109,8 @@ export function Landing() {
             ['Understand', 'See where time, money and effort are being consumed.'],
             ['Improve', 'Compare alternatives and discover opportunities for operational improvement.'],
           ].map(([h, t]) => (
-            <div key={h}>
+            <div key={h} className="value-card">
+              <span className="value-index">0{['Visualize', 'Understand', 'Improve'].indexOf(h) + 1}</span>
               <h2>{h}</h2>
               <p>{t}</p>
             </div>

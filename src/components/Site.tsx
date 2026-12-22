@@ -42,20 +42,22 @@ export function Footer() {
   ];
   return (
     <footer className="site-footer">
-      <div>
+      <div className="footer-brand-block">
         <div className="brand static">
           <Logo size={18} />
           <span>ProcessMap</span>
         </div>
         <p className="muted small">A product by Vision71 Technologies. Prototype for evaluation.</p>
       </div>
-      <nav aria-label="Footer">
-        {links.map(([l, v]) => (
-          <button key={v} className="link-btn" onClick={() => nav(v)}>
-            {l}
-          </button>
-        ))}
-      </nav>
+      <div className="footer-navigation">
+        <span>Explore</span>
+        <nav aria-label="Footer">
+          {links.map(([l, v]) => (
+            <button key={v} className="link-btn" onClick={() => nav(v)}>{l}</button>
+          ))}
+        </nav>
+      </div>
+      <div className="footer-contact"><span>Have a question?</span><button className="link-btn" onClick={() => nav('contact')}>Talk to Vision71 <I.arrowRight size={14} /></button></div>
     </footer>
   );
 }
@@ -82,7 +84,7 @@ export function AppLayout({ view, children, title, actions }: { view: View; chil
             </button>
           ))}
         </nav>
-        <div className="row gap8">
+        <div className="app-header-meta">
           <button className="link-btn sm hide-sm" onClick={() => nav('plans')}>
             Plans
           </button>
