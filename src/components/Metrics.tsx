@@ -25,7 +25,8 @@ export function metric(a: Analysis, p: Process, k: MetricKey): MetricView {
   const time = k === 'cycle' || k === 'active' || k === 'waiting';
   const money = k === 'cost' || k === 'mcost' || k === 'acost';
   if (r.status === 'none') return { text: 'Not calculated', note: 'Add processing times', state: 'none' };
-  const fmt = (v: number) => (time ? fmtDuration(v, hpd) : k === 'labour' || k === 'mlabour' ? fmtHours(v) : fmtMoney(v, p.settings));
+  const moneyDigits = k === 'cost' ? 2 : k === 'mcost' || k === 'acost' ? 0 : undefined;
+  const fmt = (v: number) => (time ? fmtDuration(v, hpd) : k === 'labour' || k === 'mlabour' ? fmtHours(v) : fmtMoney(v, p.settings, moneyDigits));
   if (money && !r.costComplete) return { text: 'Not calculated', note: 'Missing inputs', state: 'partial' };
   if (k === 'waitShare') {
     if (!r.expected) {

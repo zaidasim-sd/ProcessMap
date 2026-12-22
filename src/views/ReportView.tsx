@@ -8,7 +8,7 @@ import { saveFile } from '../components/ui';
 import { compareRows, economics } from '../engine/compare';
 import { emptyFinance, oneTimeOf, recurringOf } from '../engine/finance';
 import type { Process } from '../engine/types';
-import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct } from '../engine/units';
+import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct, plural } from '../engine/units';
 import { useStore } from '../store';
 import { analyse, useAnalysis } from '../useAnalysis';
 import { contributionRows } from './AnalysisView';
@@ -109,7 +109,7 @@ export function ReportView({ process: p }: { process: Process }) {
                 <tr>
                   <th>Structure</th>
                   <td>
-                    {a.r.structure.steps} steps across {a.r.structure.departments} departments · {a.r.structure.approvals} approvals · {a.r.structure.decisions} decisions · {a.r.structure.handoffs} departmental handoffs
+                    {a.r.structure.steps} {plural(a.r.structure.steps, 'step')} across {a.r.structure.departments} {plural(a.r.structure.departments, 'department')} · {a.r.structure.approvals} {plural(a.r.structure.approvals, 'approval')} · {a.r.structure.decisions} {plural(a.r.structure.decisions, 'decision')} · {a.r.structure.handoffs} departmental {plural(a.r.structure.handoffs, 'handoff')}
                   </td>
                 </tr>
                 <tr>

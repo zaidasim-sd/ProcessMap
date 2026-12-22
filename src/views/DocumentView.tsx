@@ -5,7 +5,7 @@ import { copyText, saveFile } from '../components/ui';
 import { track } from '../analytics';
 import type { Process } from '../engine/types';
 import { NODE_TYPE_LABEL } from '../engine/types';
-import { fmtDuration, fmtMoney, fmtNum, toMinutes } from '../engine/units';
+import { fmtDuration, fmtMoney, fmtNum, plural, toMinutes } from '../engine/units';
 import { rateFor } from '../engine/calc';
 import { orderNodes } from '../editor/ListView';
 import { updateProcess, useStore } from '../store';
@@ -54,7 +54,7 @@ export function toMarkdown(p: Process, a: Analysis, partner?: Process) {
   L.push(`# ${p.name}`, '', `*Draft standard operating procedure generated from a ProcessMap model. Not an approved organisational procedure.*`, '');
   L.push('## Purpose', p.purpose || d.purpose || '—', '', '## Scope', p.scope || d.scope || '—', '');
   L.push('## Start and end conditions', `- Starts when: ${m.starts.join('; ') || '—'}`, `- Ends when: ${m.ends.join('; ') || '—'}`, '');
-  L.push('## Responsible departments', ...m.depts.map((x) => `- ${x.name}${x.roles.length ? ` (${x.roles.join(', ')})` : ''}: ${x.steps} steps`), '');
+  L.push('## Responsible departments', ...m.depts.map((x) => `- ${x.name}${x.roles.length ? ` (${x.roles.join(', ')})` : ''}: ${x.steps} ${plural(x.steps, 'step')}`), '');
   L.push('## Process steps');
   for (const s of m.steps) {
     L.push(`${s.no}. **${s.n.label}** (${NODE_TYPE_LABEL[s.n.type]}${s.dept ? `, ${s.dept}` : ''}${s.n.role ? `, ${s.n.role}` : ''})${s.time ? ` — ${s.time}` : ''}`);

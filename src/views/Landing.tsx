@@ -32,22 +32,22 @@ export function Landing() {
           <div className="hero-copy">
             <h1>Understand your business. One process at a time.</h1>
             <div>
-            <p className="lede">Visualize workflows, uncover bottlenecks and explore better ways of working — without complicated software.</p>
-            <div className="row gap12 wrap">
-              <button
-                className="btn primary lg"
-                onClick={() => {
-                  track('demo_opened');
-                  nav('map', 'demo-current');
-                }}
-              >
-                Explore live demo <I.arrowRight size={17} />
-              </button>
-              <button className="btn lg" onClick={() => nav('start')}>
-                Create a process
-              </button>
-            </div>
-            <p className="muted small">No registration. Everything runs in your browser.</p>
+              <p className="lede">Visualize workflows, uncover bottlenecks and explore better ways of working, without complicated software.</p>
+              <div className="row gap12 wrap">
+                <button
+                  className="btn primary lg"
+                  onClick={() => {
+                    track('demo_opened');
+                    nav('map', 'demo-current');
+                  }}
+                >
+                  Explore live demo <I.arrowRight size={17} />
+                </button>
+                <button className="btn lg" onClick={() => nav('start')}>
+                  Create a process
+                </button>
+              </div>
+              <p className="muted small">No registration. Everything runs in your browser.</p>
             </div>
           </div>
 

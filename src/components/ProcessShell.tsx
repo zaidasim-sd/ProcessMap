@@ -143,7 +143,7 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
             <I.redo />
           </button>
           <button
-            className="version hide-sm"
+            className="version"
             data-tip="Mark the current state as a new version"
             onClick={() => {
               updateProcess(process.id, (p) => ({ ...p, version: p.version + 1 }));
@@ -153,8 +153,8 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
             v{process.version}
           </button>
           {extra}
-          <button className="btn ghost sm hide-sm" onClick={() => setModal('share')}>
-            <I.share size={16} /> Share
+          <button className="btn ghost sm" aria-label="Share" onClick={() => setModal('share')}>
+            <I.share size={16} /> <span className="hide-sm">Share</span>
           </button>
           <button className="btn ghost sm" onClick={() => setModal('export')}>
             <I.export size={16} /> <span className="hide-sm">Export</span>
@@ -164,7 +164,7 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
           </span>
         </div>
       </header>
-      <DemoBanner />
+      {process.isDemo && <DemoBanner />}
       <div className="shell-body">{children}</div>
       {modal === 'share' && <ShareModal process={process} onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal process={process} onClose={() => setModal(null)} />}

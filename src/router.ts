@@ -9,7 +9,6 @@ export type View =
   | 'preferences'
   | 'plans'
   | 'enquiry'
-  | 'internal'
   | 'about'
   | 'privacy'
   | 'terms'
@@ -19,10 +18,11 @@ export type View =
   | 'analysis'
   | 'compare'
   | 'document'
-  | 'report';
+  | 'report'
+  | 'notfound';
 
 export const PROCESS_VIEWS: View[] = ['map', 'analysis', 'compare', 'document', 'report'];
-const ALL: View[] = ['home', 'start', 'templates', 'processes', 'shared', 'preferences', 'plans', 'enquiry', 'internal', 'about', 'privacy', 'terms', 'contact', 'feedback', ...PROCESS_VIEWS];
+const ALL: View[] = ['home', 'start', 'templates', 'processes', 'shared', 'preferences', 'plans', 'enquiry', 'about', 'privacy', 'terms', 'contact', 'feedback', ...PROCESS_VIEWS];
 
 export interface Route {
   view: View;
@@ -35,7 +35,7 @@ export function parse(hash: string): Route {
   for (const v of PROCESS_VIEWS) if (h.startsWith(v + '-')) return { view: v, id: h.slice(v.length + 1) };
   if (h.startsWith('enquiry-')) return { view: 'enquiry', id: h.slice(8) };
   if ((ALL as string[]).includes(h)) return { view: h as View };
-  return { view: 'home' };
+  return { view: 'notfound' };
 }
 
 export function nav(view: View, id?: string) {

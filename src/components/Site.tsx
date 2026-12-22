@@ -11,15 +11,19 @@ export function PublicHeader() {
         <span>ProcessMap</span>
       </button>
       <nav className={`pub-nav${open ? ' open' : ''}`} aria-label="Main">
-        <button onClick={() => nav('templates')}>Templates</button>
-        <button onClick={() => nav('plans')}>Free access</button>
-        <button onClick={() => nav('about')}>About</button>
-        <button className="btn ghost sm" onClick={() => nav('start')}>
-          Create a process
-        </button>
-        <button className="btn primary sm" onClick={() => nav('map', 'demo-current')}>
-          Explore live demo
-        </button>
+        <div className="pub-links">
+          <button onClick={() => nav('templates')}>Templates</button>
+          <button onClick={() => nav('plans')}>Free access</button>
+          <button onClick={() => nav('about')}>About</button>
+        </div>
+        <div className="pub-actions">
+          <button className="btn sm" onClick={() => nav('start')}>
+            Create a process
+          </button>
+          <button className="btn primary sm" onClick={() => nav('map', 'demo-current')}>
+            Explore live demo
+          </button>
+        </div>
       </nav>
       <button className="icon-btn menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <I.menu />

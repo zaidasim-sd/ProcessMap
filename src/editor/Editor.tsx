@@ -462,10 +462,10 @@ function Editor({ p }: { p: Process }) {
   const tools: { id: string; label: string; key: string; icon: JSX.Element; on?: boolean; act: () => void; tour?: string; mobile?: boolean }[] = [
     { id: 'select', label: 'Select', key: 'V', icon: <I.select />, on: tool === 'select', act: () => setTool('select'), mobile: true },
     { id: 'add', label: 'Add process step', key: 'A', icon: <I.step />, on: addOpen, act: () => setAddOpen((x) => !x), tour: 'add-step', mobile: true },
-    { id: 'decision', label: 'Add decision', key: 'Q', icon: <I.decision />, act: () => addNode('decision') },
+    { id: 'decision', label: 'Add decision', key: 'Q', icon: <I.decision />, act: () => addNode('decision'), mobile: true },
     { id: 'startend', label: p.nodes.some((n) => n.type === 'start') ? 'Add end point' : 'Add start point', key: '', icon: <I.startEnd />, act: addStartEnd },
-    { id: 'connect', label: 'Add connector: click two steps', key: 'C', icon: <I.connect />, on: tool === 'connect', act: () => setTool(tool === 'connect' ? 'select' : 'connect') },
-    { id: 'note', label: 'Add text note', key: 'N', icon: <I.note />, act: () => addNode('annotation') },
+    { id: 'connect', label: 'Add connector: click two steps', key: 'C', icon: <I.connect />, on: tool === 'connect', act: () => setTool(tool === 'connect' ? 'select' : 'connect'), mobile: true },
+    { id: 'note', label: 'Add text note', key: 'N', icon: <I.note />, act: () => addNode('annotation'), mobile: true },
     {
       id: 'lanes',
       label: lanesOn ? 'Hide swimlanes' : 'Departments and swimlanes',
@@ -525,7 +525,7 @@ function Editor({ p }: { p: Process }) {
                 className={`tool${t.on ? ' on' : ''}`}
                 aria-label={t.label}
                 aria-pressed={t.on}
-                data-tip={`${t.label}${t.key ? ` (${t.key})` : ''}`}
+                data-tip={t.id === 'add' && addOpen ? undefined : `${t.label}${t.key ? ` (${t.key})` : ''}`}
                 data-tour={t.tour}
                 onClick={t.act}
                 disabled={mode === 'list' && ['select', 'connect', 'pan', 'lanes'].includes(t.id)}

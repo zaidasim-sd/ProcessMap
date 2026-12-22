@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { setPrefs } from '../store';
 
 const STEPS = [
-  { target: 'add-step', title: 'Add a process step', body: 'Choose Add step in the toolbar. If a step is selected, the new one is placed after it and connected automatically. You can also double-click the canvas.' },
-  { target: 'canvas', title: 'Connect two steps', body: 'Hover over a step and drag from one of its small handles to another step. Or choose the connector tool, then click two steps.' },
-  { target: 'panel', title: 'Choose who is responsible', body: 'Select a step to open its properties. Pick the responsible department and role.' },
-  { target: 'panel', title: 'Enter processing time', body: 'Enter active time (work) and waiting time (delay) separately. They are calculated differently.' },
-  { target: 'analysis-tab', title: 'Open the analysis', body: 'The Analysis tab updates as you edit and explains every figure it shows.' },
+  { target: 'add-step', title: 'Add process steps', body: 'Use Add process step (A) to place activities, approvals, waiting periods, documents, system steps or external parties. If a step is selected, the new one connects after it.' },
+  { target: 'canvas', title: 'Add decisions and branches', body: 'Use Add decision (Q) to split a workflow into multiple paths. Connect steps using the Connector tool (C) or by dragging between step handles, then label each branch.' },
+  { target: 'panel', title: 'Assign roles and notes', body: 'Select any step to open its Properties panel, assign a department and role, and add context. Use Add text note (N) for callouts directly on the canvas.' },
+  { target: 'panel', title: 'Enter times and costs', body: 'Record active working time, waiting time, people involved and branch probabilities. Active work and waiting delays are calculated separately.' },
+  { target: 'analysis-tab', title: 'Review analysis and documents', body: 'Switch to Analysis, Compare, Document or Report at any time. Every metric, finding and draft SOP updates automatically from your map.' },
 ];
 
 export function Onboarding({ onClose }: { onClose: () => void }) {

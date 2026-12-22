@@ -5,7 +5,7 @@ import { ProcessShell } from '../components/ProcessShell';
 import { BarRow, Empty } from '../components/ui';
 import type { Process } from '../engine/types';
 import { NODE_TYPE_LABEL } from '../engine/types';
-import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct } from '../engine/units';
+import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct, plural } from '../engine/units';
 import { nav } from '../router';
 import { requestFocus } from '../store';
 import { useAnalysis, type Analysis } from '../useAnalysis';
@@ -156,10 +156,10 @@ export function AnalysisView({ process: p }: { process: Process }) {
                       <th>Step</th>
                       <th>Type</th>
                       <th className="r">Runs per request</th>
-                      <th className="r">Active</th>
-                      <th className="r">Waiting</th>
+                      <th className="r" title="Expected active time per request (incl. repeats)">Active (incl. repeats)</th>
+                      <th className="r" title="Expected waiting time per request (incl. repeats)">Waiting (incl. repeats)</th>
                       <th className="r">Labour</th>
-                      <th className="r">Cost</th>
+                      <th className="r">Cost / request</th>
                       <th className="r">Monthly cost</th>
                     </tr>
                   </thead>
@@ -241,7 +241,7 @@ export function AnalysisView({ process: p }: { process: Process }) {
                   {a.r.structure.systems.map((s) => (
                     <li key={s}>
                       <span>{s}</span>
-                      <span className="muted num">{p.nodes.filter((n) => n.systems.includes(s)).length} steps</span>
+                      <span className="muted num">{(() => { const n = p.nodes.filter((x) => x.systems.includes(s)).length; return `${n} ${plural(n, 'step')}`; })()}</span>
                     </li>
                   ))}
                 </ul>

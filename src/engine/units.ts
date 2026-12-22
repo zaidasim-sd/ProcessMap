@@ -20,14 +20,18 @@ function r1(n: number) {
   return Math.round(n * 10) / 10;
 }
 
+export function plural(n: number, singular: string, pluralForm = `${singular}s`): string {
+  return n === 1 ? singular : pluralForm;
+}
+
 export function fmtDuration(min: number | null | undefined, hoursPerDay = 8): string {
   if (min === null || min === undefined || Number.isNaN(min)) return '—';
   if (min === 0) return '0 min';
   if (min < 60) return `${Math.round(min)} min`;
   const h = min / 60;
   if (h < hoursPerDay) return `${r1(h)} h`;
-  const d = h / hoursPerDay;
-  return `${r1(d)} business days`;
+  const d = r1(h / hoursPerDay);
+  return `${d} ${plural(d, 'business day')}`;
 }
 
 export function fmtDurationShort(min: number | null | undefined, hoursPerDay = 8): string {
@@ -46,10 +50,10 @@ export function fmtHours(h: number | null | undefined): string {
 
 export const CURRENCIES = ['USD', 'PKR', 'AED', 'SAR', 'EUR', 'GBP', 'CUSTOM'] as const;
 
-export function fmtMoney(v: number | null | undefined, s: Pick<ProcessSettings, 'currency' | 'customCurrencySymbol'>): string {
+export function fmtMoney(v: number | null | undefined, s: Pick<ProcessSettings, 'currency' | 'customCurrencySymbol'>, forceDigits?: number): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—';
   const big = Math.abs(v) >= 1000;
-  const digits = big ? 0 : 2;
+  const digits = forceDigits !== undefined ? forceDigits : big ? 0 : 2;
   if (s.currency === 'CUSTOM') {
     const sym = s.customCurrencySymbol || '¤';
     return `${v < 0 ? '−' : ''}${sym} ${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;

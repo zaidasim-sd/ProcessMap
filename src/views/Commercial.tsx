@@ -261,6 +261,11 @@ export function PrivacyView() {
         <li>Events never contain process names, step descriptions, financial assumptions or customer information.</li>
         <li>No precise location, postcode or device fingerprint is collected. You can turn event recording off in Settings.</li>
       </ul>
+      <h2>Fonts and external resources</h2>
+      <ul>
+        <li>This site loads the Inter typeface from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). Your browser sends standard request information (such as your IP address) to Google when fetching these font files.</li>
+        <li>No advertising trackers, cross-site cookies or third-party analytics scripts are loaded.</li>
+      </ul>
       <h2>Please use fictional data</h2>
       <p>Business processes can be commercially sensitive. Do not enter confidential information into the public demonstration.</p>
       <p className="muted">A full privacy notice will be published before a production release.</p>
@@ -286,7 +291,25 @@ export function TermsView() {
 export function ContactView() {
   return (
     <InfoPage title="Contact">
-      <p className="lede">To discuss process improvement, custom software or ProcessMap itself, send an enquiry to Vision71 Technologies.</p>
+      <p className="lede">To discuss process improvement, custom software or ProcessMap itself, get in touch with Vision71 Technologies.</p>
+      <div className="card" style={{ marginBottom: 20 }}>
+        <dl className="kv">
+          <dt>Email</dt>
+          <dd>
+            <a className="link-btn" href="mailto:sales@vision71tech.com">
+              sales@vision71tech.com
+            </a>
+          </dd>
+          <dt>Website</dt>
+          <dd>
+            <a className="link-btn" href="https://vision71tech.com/" target="_blank" rel="noopener noreferrer">
+              https://vision71tech.com/
+            </a>
+          </dd>
+          <dt>Location</dt>
+          <dd>Karachi, Pakistan</dd>
+        </dl>
+      </div>
       <div className="row gap8 wrap">
         <button className="btn primary" onClick={() => nav('enquiry')}>
           Send an enquiry
@@ -295,7 +318,22 @@ export function ContactView() {
           Share product feedback
         </button>
       </div>
-      <p className="muted small">Direct contact details will be added before public launch.</p>
+    </InfoPage>
+  );
+}
+
+export function NotFoundView() {
+  return (
+    <InfoPage title="Page not found">
+      <p className="lede">The page you are looking for does not exist or may have been moved.</p>
+      <div className="row gap8 wrap">
+        <button className="btn primary" onClick={() => nav('home')}>
+          Return to homepage
+        </button>
+        <button className="btn" onClick={() => nav('templates')}>
+          Browse templates
+        </button>
+      </div>
     </InfoPage>
   );
 }

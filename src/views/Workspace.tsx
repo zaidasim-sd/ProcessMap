@@ -77,7 +77,7 @@ export function TemplatesView() {
   const [cat, setCat] = useState('All');
   const ready = TEMPLATES.filter((t) => t.build);
   const planned = TEMPLATES.filter((t) => t.planned);
-  const cats = ['All', ...new Set(TEMPLATES.map((t) => t.category))];
+  const cats = ['All', ...new Set(ready.map((t) => t.category))];
   const previews = useMemo(() => new Map(ready.map((t) => [t.id, t.build!()])), []); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = ready.filter((t) => cat === 'All' || t.category === cat);
   const shownPlanned = planned.filter((t) => cat === 'All' || t.category === cat);
@@ -379,12 +379,6 @@ export function SettingsView() {
           <p className="muted">Reset restores the demonstration processes and removes everything you created here.</p>
           <button className="btn ghost sm danger" onClick={() => setConfirm(true)}>
             Reset demonstration
-          </button>
-          <hr />
-          <h3 className="sub">Internal</h3>
-          <p className="muted small">The Vision71 product analytics view is for authorised Vision71 management. In this prototype, access is not restricted and the figures are fictional.</p>
-          <button className="btn ghost sm" onClick={() => nav('internal')}>
-            Open internal analytics (demonstration)
           </button>
         </section>
       </div>
