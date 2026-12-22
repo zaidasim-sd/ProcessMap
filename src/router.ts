@@ -14,6 +14,7 @@ export type View =
   | 'terms'
   | 'contact'
   | 'feedback'
+  | 'thank-you'
   | 'map'
   | 'analysis'
   | 'compare'
@@ -22,7 +23,7 @@ export type View =
   | 'notfound';
 
 export const PROCESS_VIEWS: View[] = ['map', 'analysis', 'compare', 'document', 'report'];
-const ALL: View[] = ['home', 'start', 'templates', 'processes', 'shared', 'preferences', 'plans', 'enquiry', 'about', 'privacy', 'terms', 'contact', 'feedback', ...PROCESS_VIEWS];
+const ALL: View[] = ['home', 'start', 'templates', 'processes', 'shared', 'preferences', 'plans', 'enquiry', 'about', 'privacy', 'terms', 'contact', 'feedback', 'thank-you', ...PROCESS_VIEWS];
 
 export interface Route {
   view: View;

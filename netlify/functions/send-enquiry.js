@@ -9,13 +9,21 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function sanitize(str, maxLen = 500) {
+  return String(str ?? '')
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
 exports.handler = async function (event) {
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 204,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Origin': 'https://processmap.vision71tech.com',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Requested-With',
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
       },
       body: '',
@@ -23,19 +31,32 @@ exports.handler = async function (event) {
   }
 
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
+    return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed.' }) };
+  }
+
+  const reqWith = event.headers['x-requested-with'] || event.headers['X-Requested-With'];
+  if (reqWith !== 'ProcessMap') {
+    return { statusCode: 403, body: JSON.stringify({ error: 'Forbidden request.' }) };
   }
 
   let data;
   try {
     data = JSON.parse(event.body || '{}');
   } catch {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON payload' }) };
+    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid request payload.' }) };
   }
 
-  const { name, email, org, country, industry, need, message, summary } = data;
-  if (!name || !email || !org || !country) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Name, email, organisation, and country are required.' }) };
+  const name = sanitize(data.name, 120);
+  const email = sanitize(data.email, 160);
+  const org = sanitize(data.org, 160);
+  const country = sanitize(data.country, 100);
+  const industry = sanitize(data.industry, 100);
+  const need = sanitize(data.need, 120);
+  const message = sanitize(data.message, 2000);
+  const summary = data.summary && typeof data.summary === 'object' ? data.summary : null;
+
+  if (!name || !email || !org || !country || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Please complete all required fields with a valid email address.' }) };
   }
 
   const host = process.env.SMTP_HOST;

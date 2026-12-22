@@ -5,7 +5,7 @@ import { nav, PROCESS_VIEWS, useRoute } from './router';
 import { setLastOpened, setPrefs, useStore } from './store';
 import { Landing } from './views/Landing';
 import { ProcessesView, SettingsView, SharedView, StartView, TemplatesView } from './views/Workspace';
-import { AboutView, ContactView, EnquiryView, FeedbackView, NotFoundView, PlansView, PrivacyView, TermsView } from './views/Commercial';
+import { AboutView, ContactView, EnquiryView, FeedbackView, NotFoundView, PlansView, PrivacyView, TermsView, ThankYouView } from './views/Commercial';
 
 const EditorView = lazy(() => import('./editor/Editor').then((m) => ({ default: m.EditorView })));
 const AnalysisView = lazy(() => import('./views/AnalysisView').then((m) => ({ default: m.AnalysisView })));
@@ -91,6 +91,9 @@ export function App() {
         break;
       case 'feedback':
         body = <FeedbackView />;
+        break;
+      case 'thank-you':
+        body = <ThankYouView />;
         break;
       case 'notfound':
         body = <NotFoundView />;

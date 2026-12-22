@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { track } from '../analytics';
 import { I } from '../components/Icons';
-import { InfoPage } from '../components/Site';
+import { Footer, InfoPage, PublicHeader } from '../components/Site';
 import { SelectField, TextField, toast } from '../components/ui';
 import type { Process } from '../engine/types';
 import { fmtMoney } from '../engine/units';
@@ -108,6 +108,56 @@ function sharedSummary(p: Process) {
   };
 }
 
+function sanitizeText(v: string, maxLen = 500): string {
+  return v.replace(/[<>]/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+}
+
+export function ThankYouView() {
+  return (
+    <div className="public">
+      <PublicHeader />
+      <main style={{ flex: 1, display: 'grid', placeItems: 'center', padding: '56px 24px' }}>
+        <section className="card" style={{ maxWidth: 520, width: '100%', textAlign: 'center', padding: '44px 36px' }}>
+          <div
+            aria-hidden="true"
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: '50%',
+              background: 'var(--green)',
+              color: 'var(--accent)',
+              display: 'inline-grid',
+              placeItems: 'center',
+              marginBottom: 18,
+            }}
+          >
+            <I.check size={26} />
+          </div>
+          <h1 style={{ fontSize: 28, marginBottom: 10 }}>Thank you for reaching out</h1>
+          <p className="muted" style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
+            Your enquiry has been sent to Vision71 Technologies. Our team will review your message and respond to your business email shortly.
+          </p>
+          <div className="row gap8 wrap" style={{ justifyContent: 'center' }}>
+            <button className="btn primary" onClick={() => nav('home')}>
+              Return to homepage
+            </button>
+            <button className="btn" onClick={() => nav('templates')}>
+              Browse templates
+            </button>
+          </div>
+          <p className="fine" style={{ marginTop: 22 }}>
+            Need urgent assistance? Email{' '}
+            <a className="link-btn" href="mailto:sales@vision71tech.com">
+              sales@vision71tech.com
+            </a>
+          </p>
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 export function EnquiryView({ processId }: { processId?: string }) {
   const procs = useStore((s) => s.processes);
   const list = Object.values(procs);
@@ -115,41 +165,50 @@ export function EnquiryView({ processId }: { processId?: string }) {
   const [share, setShare] = useState(false);
   const [pid, setPid] = useState(processId && procs[processId] ? processId : list[0]?.id || '');
   const [preview, setPreview] = useState(false);
-  const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [submitErr, setSubmitErr] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const summary = useMemo(() => (share && procs[pid] ? sharedSummary(procs[pid]) : null), [share, pid, procs]);
-  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
-
-  if (sent)
-    return (
-      <InfoPage title="Thank you">
-        <div className="notice">
-          <I.check size={16} />
-          <span>
-            <strong>Enquiry sent.</strong> Your message has been emailed to Vision71 Technologies{share ? ' together with the process summary you chose to share' : ''}. We will reply to <strong>{f.email}</strong> shortly.
-          </span>
-        </div>
-        <button className="btn" onClick={() => history.back()}>
-          Return
-        </button>
-      </InfoPage>
-    );
+  const set = (k: keyof typeof f) => (v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: '' }));
+  };
 
   return (
-    <InfoPage title="Interested in automating this process?">
-      <p className="lede">Vision71 Technologies can help organisations investigate custom software, integration and automation requirements. Tell us a little about what you need.</p>
+    <InfoPage title="Let’s talk about your process">
+      <div className="contact-layout">
+      <aside className="contact-aside">
+        <span className="eyebrow">VISION71 TECHNOLOGIES</span>
+        <h2>Make your next workflow clearer.</h2>
+        <p>Tell us what you’re working on. We can discuss process improvement, custom software, integration and automation.</p>
+        <div className="contact-details">
+          <div><span className="contact-label">Email</span><a href="mailto:sales@vision71tech.com">sales@vision71tech.com</a></div>
+          <div><span className="contact-label">Location</span><span>Karachi, Pakistan</span></div>
+          <div><span className="contact-label">Web</span><a href="https://vision71tech.com/" target="_blank" rel="noopener noreferrer">vision71tech.com <I.arrowRight size={14} /></a></div>
+        </div>
+        <p className="contact-note">Your process details stay in your browser unless you choose to include a summary with this enquiry.</p>
+      </aside>
+      <section className="enquiry-panel">
+      <div className="enquiry-heading"><span className="eyebrow">GET IN TOUCH</span><h2>Send an enquiry</h2><p>Share a few details and the right conversation can start.</p></div>
       <form
         className="form-col"
         noValidate
         onSubmit={async (e) => {
           e.preventDefault();
+          const clean = {
+            name: sanitizeText(f.name, 120),
+            email: sanitizeText(f.email, 160),
+            org: sanitizeText(f.org, 160),
+            country: sanitizeText(f.country, 100),
+            industry: sanitizeText(f.industry, 100),
+            need: sanitizeText(f.need, 120),
+            message: sanitizeText(f.message, 2000),
+          };
           const er: Record<string, string> = {};
-          if (!f.name.trim()) er.name = 'Enter your name.';
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) er.email = 'Enter a valid business email address.';
-          if (!f.org.trim()) er.org = 'Enter your organisation.';
-          if (!f.country.trim()) er.country = 'Enter your country.';
+          if (!clean.name) er.name = 'Please enter your name.';
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean.email)) er.email = 'Please enter a valid business email address.';
+          if (!clean.org) er.org = 'Please enter your organisation.';
+          if (!clean.country) er.country = 'Please enter your country.';
           setErrors(er);
           setSubmitErr('');
           if (Object.keys(er).length) return;
@@ -157,16 +216,15 @@ export function EnquiryView({ processId }: { processId?: string }) {
           try {
             const resp = await fetch('/.netlify/functions/send-enquiry', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...f, summary }),
+              headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ProcessMap' },
+              body: JSON.stringify({ ...clean, summary }),
             });
-            const body = await resp.json().catch(() => ({}));
-            if (!resp.ok) throw new Error(body.error || 'Could not send enquiry.');
-            track(f.need === 'Professional early access' ? 'trial_requested' : f.need === 'Institutional demonstration' ? 'institutional_demo_requested' : f.need === 'Additional ProcessMap functionality' ? 'customization_requested' : 'enquiry_submitted');
-            setSent(true);
-            toast('Enquiry sent to Vision71 Technologies');
-          } catch (err) {
-            setSubmitErr((err as Error).message || 'Could not send enquiry. Please email sales@vision71tech.com directly.');
+            if (!resp.ok) throw new Error('send-failed');
+            track(clean.need === 'Professional early access' ? 'trial_requested' : clean.need === 'Institutional demonstration' ? 'institutional_demo_requested' : clean.need === 'Additional ProcessMap functionality' ? 'customization_requested' : 'enquiry_submitted');
+            toast('Enquiry sent successfully');
+            nav('thank-you');
+          } catch {
+            setSubmitErr('We could not send your enquiry right now. Please try again in a moment or email sales@vision71tech.com directly.');
           } finally {
             setSending(false);
           }
@@ -174,20 +232,20 @@ export function EnquiryView({ processId }: { processId?: string }) {
       >
         <div className="grid2">
           <div>
-            <TextField label="Name" value={f.name} onChange={set('name')} />
-            {errors.name && <p className="hint err">{errors.name}</p>}
+            <TextField label="Name *" value={f.name} onChange={set('name')} />
+            {errors.name && <p className="hint err" role="alert">{errors.name}</p>}
           </div>
           <div>
-            <TextField label="Business email" value={f.email} onChange={set('email')} />
-            {errors.email && <p className="hint err">{errors.email}</p>}
+            <TextField label="Business email *" value={f.email} onChange={set('email')} />
+            {errors.email && <p className="hint err" role="alert">{errors.email}</p>}
           </div>
           <div>
-            <TextField label="Organisation" value={f.org} onChange={set('org')} />
-            {errors.org && <p className="hint err">{errors.org}</p>}
+            <TextField label="Organisation *" value={f.org} onChange={set('org')} />
+            {errors.org && <p className="hint err" role="alert">{errors.org}</p>}
           </div>
           <div>
-            <TextField label="Country" value={f.country} onChange={set('country')} />
-            {errors.country && <p className="hint err">{errors.country}</p>}
+            <TextField label="Country *" value={f.country} onChange={set('country')} />
+            {errors.country && <p className="hint err" role="alert">{errors.country}</p>}
           </div>
           <TextField label="Industry" value={f.industry} placeholder="Optional" onChange={set('industry')} />
           <SelectField label="Nature of requirement" value={f.need} options={NEEDS.map((n) => ({ value: n, label: n }))} onChange={set('need')} />
@@ -212,13 +270,15 @@ export function EnquiryView({ processId }: { processId?: string }) {
           )}
         </fieldset>
         {submitErr && <p className="hint err" style={{ marginBottom: 8 }}>{submitErr}</p>}
-        <div className="row gap12 wrap">
+        <div className="enquiry-submit">
           <button className="btn primary" type="submit" disabled={sending}>
-            {sending ? 'Sending…' : 'Send enquiry'}
+            {sending ? 'Sending…' : <>Send enquiry <I.arrowRight size={16} /></>}
           </button>
           <span className="muted small">Messages are sent securely to Vision71 Technologies.</span>
         </div>
       </form>
+      </section>
+      </div>
     </InfoPage>
   );
 }
@@ -308,33 +368,18 @@ export function TermsView() {
 
 export function ContactView() {
   return (
-    <InfoPage title="Contact">
-      <p className="lede">To discuss process improvement, custom software or ProcessMap itself, get in touch with Vision71 Technologies.</p>
-      <div className="card" style={{ marginBottom: 20 }}>
-        <dl className="kv">
-          <dt>Email</dt>
-          <dd>
-            <a className="link-btn" href="mailto:sales@vision71tech.com">
-              sales@vision71tech.com
-            </a>
-          </dd>
-          <dt>Website</dt>
-          <dd>
-            <a className="link-btn" href="https://vision71tech.com/" target="_blank" rel="noopener noreferrer">
-              https://vision71tech.com/
-            </a>
-          </dd>
-          <dt>Location</dt>
-          <dd>Karachi, Pakistan</dd>
-        </dl>
-      </div>
-      <div className="row gap8 wrap">
-        <button className="btn primary" onClick={() => nav('enquiry')}>
-          Send an enquiry
-        </button>
-        <button className="btn" onClick={() => nav('feedback')}>
-          Share product feedback
-        </button>
+    <InfoPage title="We’re here to help">
+      <div className="contact-page-intro"><p className="lede">Questions about ProcessMap or looking to improve a workflow? Reach Vision71 Technologies and we’ll help you find the right next step.</p></div>
+      <div className="contact-layout contact-page-layout">
+        <section className="contact-aside contact-page-card">
+          <span className="eyebrow">CONTACT DETAILS</span><h2>Start a conversation.</h2>
+          <div className="contact-details">
+            <div><span className="contact-label">Email us</span><a href="mailto:sales@vision71tech.com">sales@vision71tech.com</a></div>
+            <div><span className="contact-label">Visit our website</span><a href="https://vision71tech.com/" target="_blank" rel="noopener noreferrer">vision71tech.com <I.arrowRight size={14} /></a></div>
+            <div><span className="contact-label">Based in</span><span>Karachi, Pakistan</span></div>
+          </div>
+        </section>
+        <section className="contact-cta-card"><span className="eyebrow">HOW CAN WE HELP?</span><h2>Tell us what you have in mind.</h2><p>From a product question to a custom workflow, send a few details and our team can point you in the right direction.</p><button className="btn primary" onClick={() => nav('enquiry')}>Send an enquiry <I.arrowRight size={16} /></button><button className="contact-feedback" onClick={() => nav('feedback')}>Or share product feedback</button></section>
       </div>
     </InfoPage>
   );
