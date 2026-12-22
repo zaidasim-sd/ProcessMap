@@ -28,6 +28,7 @@ import type { NodeType, Process, ProcessEdge, ProcessNode } from '../engine/type
 import { NODE_TYPE_LABEL } from '../engine/types';
 import { checkpoint, redo, takeFocus, undo, updateProcess, useStore } from '../store';
 import { useAnalysis } from '../useAnalysis';
+import { nextDecisionOutcome } from '../engine/validate';
 import { AnalysisPanel } from './AnalysisPanel';
 import { ListView } from './ListView';
 import { nodeTypes, rfType, type LaneData, type PNData } from './nodes';
@@ -216,7 +217,14 @@ function Editor({ p }: { p: Process }) {
     (source: string, target: string) => {
       if (p.edges.some((e) => e.source === source && e.target === target)) return false;
       const src = p.nodes.find((n) => n.id === source);
-      const e: ProcessEdge = { id: uid('e'), source, target, label: '', probability: null, maxIterations: src?.type === 'decision' ? null : null };
+      const outgoing = p.edges.filter((e) => e.source === source);
+      const decisionLabel = src?.type === 'decision' ? nextDecisionOutcome(outgoing) : null;
+      if (src?.type === 'decision' && !decisionLabel) {
+        toast('A decision has one Yes and one No branch. Remove an existing branch before adding another.', 'warn');
+        return false;
+      }
+      const label = decisionLabel || '';
+      const e: ProcessEdge = { id: uid('e'), source, target, label, probability: null, maxIterations: null };
       updateProcess(p.id, (x) => ({ ...x, edges: [...x.edges, e] }));
       track('connection_created');
       return true;
@@ -391,8 +399,11 @@ function Editor({ p }: { p: Process }) {
   };
 
   const onConnect = useCallback((c: Connection) => {
-    if (validConn(c.source, c.target)) addEdge(c.source, c.target);
-  }, [validConn, addEdge]);
+    const sourceNode = p.nodes.find((n) => n.id === c.source);
+    const decisionFull = sourceNode?.type === 'decision' && !nextDecisionOutcome(p.edges.filter((e) => e.source === c.source));
+    if (decisionFull) toast('This decision already has Yes and No branches.', 'warn');
+    else if (validConn(c.source, c.target)) addEdge(c.source, c.target);
+  }, [validConn, addEdge, p.nodes, p.edges]);
 
   const onNodeClick = (_: React.MouseEvent, node: Node) => {
     if (node.id.startsWith('lane-')) return;
@@ -479,7 +490,7 @@ function Editor({ p }: { p: Process }) {
     setPanel({ open: true, tab: 'properties' });
     setDecisionPrompt(false);
     setDecisionQ('');
-    toast('Decision added. Connect both Yes and No branches to continue.');
+    toast('Decision added. Connect two destination steps; the branches will be labelled Yes and No.');
     track('node_added', { node_type: 'decision' });
   };
 

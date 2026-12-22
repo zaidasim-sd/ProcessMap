@@ -5,7 +5,7 @@ const STEPS = [
   { target: 'add-step', title: 'Start your process', body: 'Add a start point and give your process a meaningful name at the top of the screen so everyone knows what it covers.' },
   { target: 'add-step', title: 'Add process steps', body: 'Use Add step to create activities such as reviewing a request, preparing a document or approving something.' },
   { target: 'canvas', title: 'Add decisions', body: 'Use Add decision to ask a question like “Has the request been approved?”. Each decision uses clear Yes and No branches.' },
-  { target: 'canvas', title: 'Connect the process', body: 'Use Connect steps (or drag between step handles) to link activities and connect every Yes and No branch to its next step.' },
+  { target: 'canvas', title: 'Connect the process', body: 'Use Connect steps (or drag between step handles) to link activities. Connect two destinations from each decision; they are labelled Yes, then No. Connect each outcome to its next step.' },
   { target: 'analysis-tab', title: 'Review and improve', body: 'Check the Ready to analyse status directly on the map, review findings, click Show the fix, and compare your current and proposed process.' },
 ];
 

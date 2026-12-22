@@ -93,7 +93,7 @@ const DEFINITIONS: [string, string][] = [
   ['Demo activations', 'Sessions in which the demonstration editor was opened.'],
   ['Meaningfully engaged visitors', 'Visitors who completed at least three product actions, for example editing a step, opening the analysis and comparing processes.'],
   ['Returning visitors', 'Visitors seen in an earlier session within the period.'],
-  ['Commercial enquiries', 'Submitted enquiry forms, excluding feedback.'],
+  ['Commercial enquiries', 'Submitted enquiry forms.'],
 ];
 
 export function InternalView() {

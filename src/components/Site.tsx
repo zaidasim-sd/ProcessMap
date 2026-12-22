@@ -38,7 +38,6 @@ export function Footer() {
     ['Privacy', 'privacy'],
     ['Terms', 'terms'],
     ['Contact', 'contact'],
-    ['Product feedback', 'feedback'],
   ];
   return (
     <footer className="site-footer">

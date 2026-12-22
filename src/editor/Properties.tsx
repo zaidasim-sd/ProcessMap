@@ -66,9 +66,7 @@ export function NodeProperties({ p, node, a, onDelete, onDuplicate }: { p: Proce
       </div>
       <Section title="Basic information">
         <TextField label={node.type === 'annotation' ? 'Note' : node.type === 'decision' ? 'Decision question' : 'Name'} value={node.label} placeholder={node.type === 'decision' ? 'Has the request been approved?' : 'For example Review request'} multiline={node.type === 'annotation'} onChange={(v) => updNode(p, node.id, { label: v }, 'label')} />
-        {node.type !== 'annotation' && node.type !== 'start' && node.type !== 'end' && (
-          <DeptSelect p={p} node={node} />
-        )}
+        {node.type !== 'annotation' && node.type !== 'start' && node.type !== 'end' && <TextField label="Owner" value={node.role || ''} placeholder="For example, Request reviewer" onChange={(v) => updNode(p, node.id, { role: v }, 'role')} />}
         {isWork && (
           <>
             <DurationField label="Active time" hint="Time someone actively works on one request." value={node.active} onChange={(d) => updNode(p, node.id, { active: d }, 'active')} />
@@ -79,8 +77,8 @@ export function NodeProperties({ p, node, a, onDelete, onDuplicate }: { p: Proce
 
       {node.type === 'decision' && (
         <Section title="Decision branches (Yes / No)">
-          {outs.length === 0 && <p className="muted">Connect this decision to two steps: a <strong>Yes</strong> branch and a <strong>No</strong> branch.</p>}
-          {outs.length === 1 && <p className="hint err">Connect the second branch to its next step or end point so both outcomes are handled.</p>}
+          {outs.length === 0 && <p className="muted">Use Connect steps to connect this decision to two destinations. New branches are labelled <strong>Yes</strong> and <strong>No</strong> in order.</p>}
+          {outs.length === 1 && <p className="hint err">Connect one more destination for the missing <strong>{(outs[0].label || '').toLowerCase() === 'yes' ? 'No' : 'Yes'}</strong> outcome.</p>}
           {outs.map((e) => (
             <div key={e.id} className="path-row">
               <div className="path-to">
@@ -106,7 +104,7 @@ export function NodeProperties({ p, node, a, onDelete, onDuplicate }: { p: Proce
         <SelectField label="Step type" value={node.type} options={TYPE_OPTIONS.map((t) => ({ value: t, label: NODE_TYPE_LABEL[t] }))} onChange={(v) => updNode(p, node.id, { type: v as NodeType })} />
         {node.type !== 'annotation' && node.type !== 'start' && node.type !== 'end' && (
           <>
-            <TextField label="Responsible role" value={node.role || ''} placeholder="For example Buyer" onChange={(v) => updNode(p, node.id, { role: v }, 'role')} />
+            <DeptSelect p={p} node={node} />
             <TextField label="Description" value={node.description || ''} multiline onChange={(v) => updNode(p, node.id, { description: v }, 'desc')} />
           </>
         )}

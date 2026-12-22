@@ -5,7 +5,7 @@ import { I } from '../components/Icons';
 import { ProcessShell } from '../components/ProcessShell';
 import { Empty, NumField } from '../components/ui';
 import { compareRows, calcScenario, economics, type CompareRow } from '../engine/compare';
-import { diffProcesses } from '../engine/fixes';
+import { diffConnections, diffProcesses } from '../engine/fixes';
 import { emptyFinance, oneTimeOf, recurringOf } from '../engine/finance';
 import type { FinanceInputs, Process, ScenarioDef } from '../engine/types';
 import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct } from '../engine/units';
@@ -129,6 +129,11 @@ export function CompareView({ process }: { process: Process }) {
 
   const rows = compareRows(ac.r, ap.r);
   const diffs = diffProcesses(current, proposed).filter((d) => d.status !== 'unchanged');
+  const edgeDiffs = diffConnections(current, proposed);
+  const currentChangedIds = new Set([...diffs.flatMap((d) => d.before ? [d.before.id] : []), ...edgeDiffs.flatMap((d) => d.before ? [d.before.source, d.before.target] : [])]);
+  const proposedChangedIds = new Set([...diffs.flatMap((d) => d.after ? [d.after.id] : []), ...edgeDiffs.flatMap((d) => d.after ? [d.after.source, d.after.target] : [])]);
+  const currentChangedEdges = new Set(edgeDiffs.flatMap((d) => d.before ? [d.before.id] : []));
+  const proposedChangedEdges = new Set(edgeDiffs.flatMap((d) => d.after ? [d.after.id] : []));
   const f: FinanceInputs = current.finance ?? emptyFinance();
   const setF = (patch: Partial<FinanceInputs>, key: string) => updateProcess(current.id, (x) => ({ ...x, finance: { ...(x.finance ?? emptyFinance()), ...patch } }), { coalesce: `fin.${key}` });
   const volume = f.volume ?? current.settings.monthlyVolume;
@@ -179,10 +184,20 @@ export function CompareView({ process }: { process: Process }) {
                       Edit
                     </button>
                   </div>
-                  <Diagram process={x} className="mini" opts={{ showMeta: true, compact: 4 }} />
+                  <Diagram
+                    process={x}
+                    className="mini"
+                    opts={{
+                      showMeta: true,
+                      compact: 4,
+                      highlight: x.variant === 'current' ? currentChangedIds : proposedChangedIds,
+                      highlightEdges: x.variant === 'current' ? currentChangedEdges : proposedChangedEdges,
+                    }}
+                  />
                 </section>
               ))}
             </div>
+            <p className="fine compare-map-key">Amber outlines and connectors identify changed elements in each version.</p>
             <section className="card">
               <div className="row spread wrap">
                 <h2>What changed</h2>
@@ -192,9 +207,7 @@ export function CompareView({ process }: { process: Process }) {
                   <span><i className="sw" style={{ background: '#9b3b2c' }} /> Removed</span>
                 </div>
               </div>
-              {diffs.length === 0 ? (
-                <p className="muted">No step-level differences detected between current and proposed processes.</p>
-              ) : (
+              {diffs.length === 0 ? <p className="muted">No step-level differences detected between current and proposed processes.</p> : (
                 <div className="scroll">
                   <table className="table small">
                     <thead>
@@ -206,7 +219,7 @@ export function CompareView({ process }: { process: Process }) {
                     </thead>
                     <tbody>
                       {diffs.map((d) => (
-                        <tr key={`${d.status}-${d.label}`}>
+                        <tr key={d.before?.id ?? d.after?.id ?? `${d.status}-${d.label}`}>
                           <td><strong>{d.label}</strong></td>
                           <td>
                             <span className={`tag ${d.status === 'added' ? '' : d.status === 'modified' ? 'amber' : ''}`} style={d.status === 'added' ? { background: 'var(--green)', color: 'var(--accent)' } : d.status === 'removed' ? { background: 'var(--red)', color: 'var(--red-ink)' } : undefined}>
@@ -218,6 +231,19 @@ export function CompareView({ process }: { process: Process }) {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+              {edgeDiffs.length > 0 && (
+                <div className="compare-connection-diffs">
+                  <h3>Connection changes</h3>
+                  <div className="scroll">
+                    <table className="table small">
+                      <thead><tr><th>Connection</th><th>Change</th><th>Details</th></tr></thead>
+                      <tbody>
+                        {edgeDiffs.map((d) => <tr key={d.id}><td><strong>{d.label}</strong></td><td><span className={`tag ${d.status === 'added' ? '' : d.status === 'modified' ? 'amber' : ''}`}>{d.status === 'modified' ? 'Changed' : d.status === 'added' ? 'Added' : 'Removed'}</span></td><td className="muted">{d.changes.join(' · ')}</td></tr>)}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </section>

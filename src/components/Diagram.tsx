@@ -85,6 +85,7 @@ export interface DiagramOpts {
   compact?: number;
   showMeta?: boolean;
   highlight?: Set<string>;
+  highlightEdges?: Set<string>;
   selected?: string | null;
   interactive?: boolean;
   padding?: number;
@@ -166,7 +167,7 @@ export function diagramSVG(p0: Process, o: DiagramOpts = {}): { svg: string; w: 
       // vertical out, horizontal in (or the reverse)
       d = s === 'b' || s === 't' ? `M${P.x},${P.y} V${Q.y} H${Q.x - 6}` : `M${P.x},${P.y} H${Q.x} V${Q.y - 6}`;
     }
-    const hl = o.highlight && (o.highlight.has(a.id) && o.highlight.has(b.id));
+    const hl = !!o.highlightEdges?.has(e.id) || !!(o.highlight && o.highlight.has(a.id) && o.highlight.has(b.id));
     parts.push(`<path d="${d}" fill="none" stroke="${hl ? '#B98A2C' : '#9AA39C'}" stroke-width="1.4" ${back ? 'stroke-dasharray="5 4"' : ''} marker-end="url(#pm-arrow)"/>`);
     const lbl = [e.label, e.probability !== null && e.probability !== undefined ? `${e.probability}%` : ''].filter(Boolean).join(' · ');
     if (lbl) {

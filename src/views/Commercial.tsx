@@ -283,34 +283,6 @@ export function EnquiryView({ processId }: { processId?: string }) {
   );
 }
 
-export function FeedbackView() {
-  const [msg, setMsg] = useState('');
-  const [kind, setKind] = useState('Suggestion');
-  const [done, setDone] = useState(false);
-  return (
-    <InfoPage title="Product feedback">
-      {done ? (
-        <div className="notice">
-          <I.info size={16} />
-          <span>
-            <strong>Simulated.</strong> Thank you. Feedback is not transmitted from this prototype.
-          </span>
-        </div>
-      ) : (
-        <form className="form-col" onSubmit={(e) => { e.preventDefault(); if (msg.trim()) setDone(true); }}>
-          <p className="lede">What would make ProcessMap more useful to you?</p>
-          <SelectField label="Type" value={kind} options={['Suggestion', 'Something is not working', 'Question'].map((x) => ({ value: x, label: x }))} onChange={setKind} />
-          <TextField label="Your feedback" multiline value={msg} onChange={setMsg} />
-          <p className="muted small">Please do not include confidential business information.</p>
-          <button className="btn primary" type="submit" disabled={!msg.trim()}>
-            Send feedback
-          </button>
-        </form>
-      )}
-    </InfoPage>
-  );
-}
-
 export function AboutView() {
   return (
     <InfoPage title="About ProcessMap">
@@ -379,7 +351,7 @@ export function ContactView() {
             <div><span className="contact-label">Based in</span><span>Karachi, Pakistan</span></div>
           </div>
         </section>
-        <section className="contact-cta-card"><span className="eyebrow">HOW CAN WE HELP?</span><h2>Tell us what you have in mind.</h2><p>From a product question to a custom workflow, send a few details and our team can point you in the right direction.</p><button className="btn primary" onClick={() => nav('enquiry')}>Send an enquiry <I.arrowRight size={16} /></button><button className="contact-feedback" onClick={() => nav('feedback')}>Or share product feedback</button></section>
+        <section className="contact-cta-card"><span className="eyebrow">HOW CAN WE HELP?</span><h2>Tell us what you have in mind.</h2><p>From a product question to a custom workflow, send a few details and our team can point you in the right direction.</p><button className="btn primary" onClick={() => nav('enquiry')}>Send an enquiry <I.arrowRight size={16} /></button></section>
       </div>
     </InfoPage>
   );

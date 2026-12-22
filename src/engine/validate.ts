@@ -1,5 +1,5 @@
 import { analyseGraph } from './graph';
-import type { Process } from './types';
+import type { Process, ProcessEdge } from './types';
 
 export interface ValidationIssue {
   id: string;
@@ -10,6 +10,15 @@ export interface ValidationIssue {
 }
 
 const neg = (v: number | null | undefined) => v !== null && v !== undefined && v < 0;
+
+/** Choose the missing canonical outcome when connecting from a decision. */
+export function nextDecisionOutcome(edges: ProcessEdge[]): 'Yes' | 'No' | null {
+  const outcomes = new Set(edges.filter((e) => e.label).map((e) => e.label!.trim().toLowerCase()));
+  if (edges.length >= 2) return null;
+  if (!outcomes.has('yes')) return 'Yes';
+  if (!outcomes.has('no')) return 'No';
+  return null;
+}
 
 /** Helpful, non-blocking validation of the process graph and its inputs. */
 export function validate(p: Process): ValidationIssue[] {
@@ -44,9 +53,15 @@ export function validate(p: Process): ValidationIssue[] {
   for (const n of g.flowNodes) {
     const outs = [...(g.forwardOut.get(n.id) || []), ...(g.backOut.get(n.id) || [])];
     if (n.type === 'decision') {
-      if (outs.length < 2) push('warning', `Decision “${n.label}” needs at least two outgoing paths.`, [n.id]);
+      const labels = outs.map((e) => (e.label || '').trim().toLowerCase());
+      const yesCount = labels.filter((x) => x === 'yes').length;
+      const noCount = labels.filter((x) => x === 'no').length;
+      if (outs.length !== 2 || yesCount !== 1 || noCount !== 1)
+        push('warning', `Decision “${n.label}” needs exactly one connected Yes path and one connected No path.`, [n.id], outs.filter((e) => !['yes', 'no'].includes((e.label || '').trim().toLowerCase())).map((e) => e.id));
+      const duplicateOutcome = yesCount > 1 || noCount > 1;
+      if (duplicateOutcome) push('warning', `Decision “${n.label}” has a duplicated outcome. Keep one Yes path and one No path.`, [n.id], outs.map((e) => e.id));
       const unl = outs.filter((e) => !e.label || !e.label.trim());
-      if (unl.length) push('warning', `Label each path leaving “${n.label}” (for example Yes / No).`, [n.id], unl.map((e) => e.id));
+      if (unl.length && !duplicateOutcome) push('warning', `Label each path leaving “${n.label}” as Yes or No.`, [n.id], unl.map((e) => e.id));
       const ps = outs.map((e) => e.probability);
       if (ps.some((x) => x !== null && x !== undefined)) {
         const t = ps.reduce<number>((s, x) => s + (x ?? 0), 0);
