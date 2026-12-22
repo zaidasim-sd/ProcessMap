@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { setPrefs } from '../store';
 
 const STEPS = [
-  { target: 'add-step', title: 'Add process steps', body: 'Use Add process step (A) to place activities, approvals, waiting periods, documents, system steps or external parties. If a step is selected, the new one connects after it.' },
-  { target: 'canvas', title: 'Add decisions and branches', body: 'Use Add decision (Q) to split a workflow into multiple paths. Connect steps using the Connector tool (C) or by dragging between step handles, then label each branch.' },
-  { target: 'panel', title: 'Assign roles and notes', body: 'Select any step to open its Properties panel, assign a department and role, and add context. Use Add text note (N) for callouts directly on the canvas.' },
-  { target: 'panel', title: 'Enter times and costs', body: 'Record active working time, waiting time, people involved and branch probabilities. Active work and waiting delays are calculated separately.' },
-  { target: 'analysis-tab', title: 'Review analysis and documents', body: 'Switch to Analysis, Compare, Document or Report at any time. Every metric, finding and draft SOP updates automatically from your map.' },
+  { target: 'add-step', title: 'Start your process', body: 'Add a start point and give your process a meaningful name at the top of the screen so everyone knows what it covers.' },
+  { target: 'add-step', title: 'Add process steps', body: 'Use Add step to create activities such as reviewing a request, preparing a document or approving something.' },
+  { target: 'canvas', title: 'Add decisions', body: 'Use Add decision to ask a question like “Has the request been approved?”. Each decision uses clear Yes and No branches.' },
+  { target: 'canvas', title: 'Connect the process', body: 'Use Connect steps (or drag between step handles) to link activities and connect every Yes and No branch to its next step.' },
+  { target: 'analysis-tab', title: 'Review and improve', body: 'Check the Ready to analyse status directly on the map, review findings, click Show the fix, and compare your current and proposed process.' },
 ];
 
 export function Onboarding({ onClose }: { onClose: () => void }) {

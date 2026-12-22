@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { track } from '../analytics';
 import { metric, Stat, StatusBadge } from '../components/Metrics';
 import { ProcessShell } from '../components/ProcessShell';
-import { BarRow, Empty } from '../components/ui';
+import { BarRow, Empty, toast } from '../components/ui';
+import { applyFix, canFix, describeFix } from '../engine/fixes';
 import type { Process } from '../engine/types';
 import { NODE_TYPE_LABEL } from '../engine/types';
 import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct, plural } from '../engine/units';
 import { nav } from '../router';
-import { requestFocus } from '../store';
+import { duplicateProcess, getState, requestFocus, updateProcess } from '../store';
 import { useAnalysis, type Analysis } from '../useAnalysis';
 
 export function contributionRows(p: Process, a: Analysis) {
@@ -203,11 +204,37 @@ export function AnalysisView({ process: p }: { process: Process }) {
                         <dt>Worth investigating</dt>
                         <dd>{f.investigate}</dd>
                       </dl>
-                      {f.nodeIds.length > 0 && (
-                        <button className="link-btn sm" onClick={() => show(f.nodeIds, f.id)}>
-                          Show on map
-                        </button>
-                      )}
+                      <div className="row gap8 wrap" style={{ marginTop: 6 }}>
+                        {f.nodeIds.length > 0 && (
+                          <button className="link-btn sm" onClick={() => show(f.nodeIds, f.id)}>
+                            Show on map
+                          </button>
+                        )}
+                        {canFix(f) ? (
+                          <button
+                            className="btn sm"
+                            title={describeFix(p, f).summary}
+                            onClick={() => {
+                              const current = p.variant === 'current' ? p : p.baseId ? getState().processes[p.baseId] ?? p : p;
+                              let propId = current.proposedId && getState().processes[current.proposedId] ? current.proposedId : duplicateProcess(current.id, true);
+                              if (!propId) return;
+                              const prop = getState().processes[propId];
+                              const res = applyFix(prop, f);
+                              if (res.applied) {
+                                updateProcess(propId, () => res.process);
+                                toast(`Proposed change applied: ${res.summary}`);
+                                nav('compare', propId);
+                              } else {
+                                toast(res.summary, 'warn');
+                              }
+                            }}
+                          >
+                            Show the fix
+                          </button>
+                        ) : (
+                          <span className="muted small" title="Requires a business or structural decision">No automatic fix</span>
+                        )}
+                      </div>
                     </article>
                   ))}
                 </div>

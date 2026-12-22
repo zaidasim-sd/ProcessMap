@@ -309,9 +309,10 @@ kbd { font: 11px/1 Inter, sans-serif; border: 1px solid var(--line2); border-bot
 
 /* ---------- Editor ---------- */
 .editor { flex: 1; min-height: 0; display: flex; position: relative; background: var(--canvas); }
-.toolbar { width: 52px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--line); z-index: 6; }
-.tool-wrap { position: relative; }
-.tool { width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: none; border-radius: 8px; color: var(--ink2); }
+.toolbar { width: 68px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--surface); border-right: 1px solid var(--line); z-index: 6; }
+.tool-wrap { position: relative; width: 100%; display: flex; justify-content: center; }
+.tool { width: 100%; min-height: 40px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; border-radius: 8px; color: var(--ink2); }
+.tool-lbl { font-size: 9.5px; font-weight: 500; line-height: 1.1; white-space: nowrap; letter-spacing: 0.01em; }
 .tool:hover:not(:disabled) { background: #eef1ec; color: var(--ink); }
 .tool.on { background: var(--green); color: var(--accent); }
 .tool:disabled { opacity: 0.3; }

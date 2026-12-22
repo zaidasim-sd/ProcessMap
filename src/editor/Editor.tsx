@@ -21,7 +21,7 @@ import { track } from '../analytics';
 import { edgeSides } from '../components/Diagram';
 import { I } from '../components/Icons';
 import { ProcessShell } from '../components/ProcessShell';
-import { toast } from '../components/ui';
+import { Modal, toast } from '../components/ui';
 import { makeNode, uid } from '../engine/build';
 import { autoLayout, laneAt, LANE, LANE_HEADER, NODE_SIZE } from '../engine/layout';
 import type { NodeType, Process, ProcessEdge, ProcessNode } from '../engine/types';
@@ -81,6 +81,8 @@ function Editor({ p }: { p: Process }) {
   const [addOpen, setAddOpen] = useState(false);
   const [tour, setTour] = useState(!onboardingDone);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [decisionPrompt, setDecisionPrompt] = useState(false);
+  const [decisionQ, setDecisionQ] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
   const horizontal = p.settings.layout === 'horizontal';
   const lanesOn = p.settings.swimlanes && p.departments.length > 0;
@@ -459,13 +461,35 @@ function Editor({ p }: { p: Process }) {
   else if (sel.nodes.length > 1) props = <MultiProperties p={p} ids={sel.nodes} onDelete={deleteSelection} onDuplicate={duplicateSelection} />;
   else props = <ProcessProperties p={p} />;
 
-  const tools: { id: string; label: string; key: string; icon: JSX.Element; on?: boolean; act: () => void; tour?: string; mobile?: boolean }[] = [
+  const addDecisionWithQuestion = (question: string) => {
+    const label = question.trim() || 'Has the request been approved?';
+    const z = NODE_SIZE.decision;
+    const anchor = sel.nodes.length === 1 ? p.nodes.find((n) => n.id === sel.nodes[0]) : undefined;
+    const canChain = anchor && !['end', 'annotation'].includes(anchor.type);
+    const pos = canChain
+      ? horizontal
+        ? { x: snap(anchor!.position.x + NODE_SIZE[anchor!.type].w + 64), y: snap(anchor!.position.y) }
+        : { x: snap(anchor!.position.x), y: snap(anchor!.position.y + NODE_SIZE[anchor!.type].h + 56) }
+      : (() => { const c = centerPos(); return { x: snap(c.x - z.w / 2), y: snap(c.y - z.h / 2) }; })();
+    const id = uid('n');
+    const node: ProcessNode = makeNode(id, 'decision', label, anchor?.departmentId ?? null, { e: null }, pos);
+    const newEdges: ProcessEdge[] = canChain ? [{ id: uid('e'), source: anchor!.id, target: id, label: '', probability: null, maxIterations: null }] : [];
+    updateProcess(p.id, (x) => ({ ...x, nodes: [...x.nodes, node], edges: [...x.edges, ...newEdges] }));
+    setSel({ nodes: [id], edges: [] });
+    setPanel({ open: true, tab: 'properties' });
+    setDecisionPrompt(false);
+    setDecisionQ('');
+    toast('Decision added. Connect both Yes and No branches to continue.');
+    track('node_added', { node_type: 'decision' });
+  };
+
+  const tools: { id: string; label: string; short?: string; key: string; icon: JSX.Element; on?: boolean; act: () => void; tour?: string; mobile?: boolean }[] = [
     { id: 'select', label: 'Select', key: 'V', icon: <I.select />, on: tool === 'select', act: () => setTool('select'), mobile: true },
-    { id: 'add', label: 'Add process step', key: 'A', icon: <I.step />, on: addOpen, act: () => setAddOpen((x) => !x), tour: 'add-step', mobile: true },
-    { id: 'decision', label: 'Add decision', key: 'Q', icon: <I.decision />, act: () => addNode('decision'), mobile: true },
-    { id: 'startend', label: p.nodes.some((n) => n.type === 'start') ? 'Add end point' : 'Add start point', key: '', icon: <I.startEnd />, act: addStartEnd },
-    { id: 'connect', label: 'Add connector: click two steps', key: 'C', icon: <I.connect />, on: tool === 'connect', act: () => setTool(tool === 'connect' ? 'select' : 'connect'), mobile: true },
-    { id: 'note', label: 'Add text note', key: 'N', icon: <I.note />, act: () => addNode('annotation'), mobile: true },
+    { id: 'add', label: 'Add step', short: 'Step', key: 'A', icon: <I.step />, on: addOpen, act: () => setAddOpen((x) => !x), tour: 'add-step', mobile: true },
+    { id: 'decision', label: 'Add decision', short: 'Decision', key: 'Q', icon: <I.decision />, act: () => setDecisionPrompt(true), mobile: true },
+    { id: 'startend', label: p.nodes.some((n) => n.type === 'start') ? 'Add end' : 'Add start', short: 'Start/End', key: '', icon: <I.startEnd />, act: addStartEnd },
+    { id: 'connect', label: 'Connect steps', short: 'Connect', key: 'C', icon: <I.connect />, on: tool === 'connect', act: () => setTool(tool === 'connect' ? 'select' : 'connect'), mobile: true },
+    { id: 'note', label: 'Add note', key: 'N', icon: <I.note />, act: () => addNode('annotation'), mobile: true },
     {
       id: 'lanes',
       label: lanesOn ? 'Hide swimlanes' : 'Departments and swimlanes',
@@ -531,6 +555,7 @@ function Editor({ p }: { p: Process }) {
                 disabled={mode === 'list' && ['select', 'connect', 'pan', 'lanes'].includes(t.id)}
               >
                 {t.icon}
+                {t.short && <span className="tool-lbl">{t.short}</span>}
               </button>
               {t.id === 'add' && addOpen && (
                 <div className="add-menu" role="menu">
@@ -572,6 +597,21 @@ function Editor({ p }: { p: Process }) {
               <I.list size={15} /> List
             </button>
           </div>
+          {(() => {
+            const issueCount = a.issues.filter((i) => i.level === 'error' || i.level === 'warning').length;
+            const status = a.r.status === 'none' ? 'incomplete' : issueCount > 0 ? 'attention' : 'ready';
+            const label = status === 'ready' ? 'Ready to analyse' : status === 'attention' ? `Needs attention (${issueCount})` : 'Incomplete process';
+            return (
+              <button
+                className={`status s-${status === 'ready' ? 'complete' : status === 'attention' ? 'partial' : 'none'}`}
+                style={{ border: '1px solid var(--line)', cursor: 'pointer', marginLeft: 8 }}
+                onClick={() => setPanel({ open: true, tab: 'analysis' })}
+                title="View process readiness and findings"
+              >
+                {label}
+              </button>
+            );
+          })()}
           {!panel.open && (
             <button className="btn ghost sm panel-open" onClick={() => setPanel({ open: true, tab: 'analysis' })}>
               <I.panel size={15} /> Analysis{a.findings.length ? ` · ${a.findings.length}` : ''}
@@ -739,6 +779,30 @@ function Editor({ p }: { p: Process }) {
       </div>
       {panelEl}
       {narrow && panel.open && <div className="sheet-scrim" onClick={() => setPanel((s) => ({ ...s, open: false }))} />}
+      {decisionPrompt && (
+        <Modal
+          title="Add a decision"
+          onClose={() => { setDecisionPrompt(false); setDecisionQ(''); }}
+          footer={
+            <>
+              <button className="btn ghost" onClick={() => { setDecisionPrompt(false); setDecisionQ(''); }}>Cancel</button>
+              <button className="btn primary" onClick={() => addDecisionWithQuestion(decisionQ)}>Add decision</button>
+            </>
+          }
+        >
+          <p className="muted" style={{ marginBottom: 12 }}>Enter the question this decision checks. After adding it, connect both <strong>Yes</strong> and <strong>No</strong> branches to their next steps.</p>
+          <label className="field">
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--ink2)' }}>Decision question</span>
+            <input
+              autoFocus
+              value={decisionQ}
+              placeholder="Has the request been approved?"
+              onChange={(e) => setDecisionQ(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && addDecisionWithQuestion(decisionQ)}
+            />
+          </label>
+        </Modal>
+      )}
     </div>
   );
 }

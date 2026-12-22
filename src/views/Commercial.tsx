@@ -116,6 +116,8 @@ export function EnquiryView({ processId }: { processId?: string }) {
   const [pid, setPid] = useState(processId && procs[processId] ? processId : list[0]?.id || '');
   const [preview, setPreview] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [submitErr, setSubmitErr] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const summary = useMemo(() => (share && procs[pid] ? sharedSummary(procs[pid]) : null), [share, pid, procs]);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -124,9 +126,9 @@ export function EnquiryView({ processId }: { processId?: string }) {
     return (
       <InfoPage title="Thank you">
         <div className="notice">
-          <I.info size={16} />
+          <I.check size={16} />
           <span>
-            <strong>Simulated submission.</strong> This prototype is not connected to any service, so nothing was sent to Vision71. In production, your enquiry would reach the Vision71 team{share ? ' together with the process summary you chose to share' : ''}.
+            <strong>Enquiry sent.</strong> Your message has been emailed to Vision71 Technologies{share ? ' together with the process summary you chose to share' : ''}. We will reply to <strong>{f.email}</strong> shortly.
           </span>
         </div>
         <button className="btn" onClick={() => history.back()}>
@@ -141,7 +143,7 @@ export function EnquiryView({ processId }: { processId?: string }) {
       <form
         className="form-col"
         noValidate
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const er: Record<string, string> = {};
           if (!f.name.trim()) er.name = 'Enter your name.';
@@ -149,10 +151,25 @@ export function EnquiryView({ processId }: { processId?: string }) {
           if (!f.org.trim()) er.org = 'Enter your organisation.';
           if (!f.country.trim()) er.country = 'Enter your country.';
           setErrors(er);
+          setSubmitErr('');
           if (Object.keys(er).length) return;
-          track(f.need === 'Professional early access' ? 'trial_requested' : f.need === 'Institutional demonstration' ? 'institutional_demo_requested' : f.need === 'Additional ProcessMap functionality' ? 'customization_requested' : 'enquiry_submitted');
-          setSent(true);
-          toast('Simulated submission: nothing was sent');
+          setSending(true);
+          try {
+            const resp = await fetch('/.netlify/functions/send-enquiry', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...f, summary }),
+            });
+            const body = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error(body.error || 'Could not send enquiry.');
+            track(f.need === 'Professional early access' ? 'trial_requested' : f.need === 'Institutional demonstration' ? 'institutional_demo_requested' : f.need === 'Additional ProcessMap functionality' ? 'customization_requested' : 'enquiry_submitted');
+            setSent(true);
+            toast('Enquiry sent to Vision71 Technologies');
+          } catch (err) {
+            setSubmitErr((err as Error).message || 'Could not send enquiry. Please email sales@vision71tech.com directly.');
+          } finally {
+            setSending(false);
+          }
         }}
       >
         <div className="grid2">
@@ -194,11 +211,12 @@ export function EnquiryView({ processId }: { processId?: string }) {
             </>
           )}
         </fieldset>
+        {submitErr && <p className="hint err" style={{ marginBottom: 8 }}>{submitErr}</p>}
         <div className="row gap12 wrap">
-          <button className="btn primary" type="submit">
-            Send enquiry
+          <button className="btn primary" type="submit" disabled={sending}>
+            {sending ? 'Sending…' : 'Send enquiry'}
           </button>
-          <span className="muted small">Prototype: submissions are simulated and not transmitted.</span>
+          <span className="muted small">Messages are sent securely to Vision71 Technologies.</span>
         </div>
       </form>
     </InfoPage>

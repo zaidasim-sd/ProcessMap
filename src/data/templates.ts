@@ -266,7 +266,160 @@ function enquiryToQuote(): Process {
   );
 }
 
+function taskReviewWorkflow(): Process {
+  const D = [dept('dev', 'Delivery team', 25), dept('peer', 'Peer reviewer', 30), dept('acc', 'Acceptance reviewer', 40)];
+  return lay(
+    makeProcess({
+      name: 'Task Review and Approval Workflow',
+      category: 'Operations',
+      description: 'How a task moves from active work through peer review, acceptance review, and completion with feedback loops.',
+      purpose: 'Ensure every deliverable meets quality standards before being marked complete.',
+      scope: 'From work in progress through peer review, acceptance review, and Done.',
+      departments: D,
+      settings: defaultSettings({ monthlyVolume: 80 }),
+      nodes: [
+        N('s', 'start', 'Task started', null),
+        N('t1', 'activity', 'In Progress', 'dev', { a: 120, w: 0, role: 'Task Owner' }),
+        N('d0', 'decision', 'Priority shortcut?', 'dev', { e: null }),
+        N('t2', 'approval', 'Peer Review', 'peer', { a: 25, w: 4, role: 'Peer Reviewer' }),
+        N('d1', 'decision', 'Peer review passed?', 'peer', { e: null }),
+        N('t3', 'approval', 'Acceptance Review', 'acc', { a: 20, w: 6, role: 'Acceptance Reviewer' }),
+        N('d2', 'decision', 'Accepted?', 'acc', { e: null }),
+        N('e', 'end', 'Done', null),
+      ],
+      edges: [
+        edge('s', 't1'),
+        edge('t1', 'd0'),
+        edge('d0', 't3', 'Priority', 15),
+        edge('d0', 't2', 'Standard', 85),
+        edge('t2', 'd1'),
+        edge('d1', 't3', 'Yes', 80),
+        edge('d1', 't1', 'Changes requested', 20, 2),
+        edge('t3', 'd2'),
+        edge('d2', 'e', 'Yes', 85),
+        edge('d2', 't1', 'Changes requested', 15, 2),
+      ],
+    }),
+  );
+}
+
+function mobileReleaseWorkflow(): Process {
+  const D = [dept('eng', 'Engineering', 30), dept('qa', 'Quality assurance', 25), dept('rel', 'Release approver', 45)];
+  return lay(
+    makeProcess({
+      name: 'Mobile App Release and Publishing Workflow',
+      category: 'Operations',
+      description: 'Controlled mobile app release process covering candidate build, testing, documentation, approval, and publishing.',
+      purpose: 'Release tested, documented, and approved mobile builds reliably.',
+      scope: 'From preparing the release candidate to publishing the approved release.',
+      departments: D,
+      settings: defaultSettings({ monthlyVolume: 4 }),
+      nodes: [
+        N('s', 'start', 'Release planned', null),
+        N('r1', 'activity', 'Prepare release candidate', 'eng', { a: 60, w: 0, role: 'Release Engineer' }),
+        N('r2', 'activity', 'Test the application', 'qa', { a: 120, w: 4, role: 'QA Tester' }),
+        N('d1', 'decision', 'Have tests passed?', 'qa', { e: null }),
+        N('r3', 'document', 'Document test results and release notes', 'qa', { a: 30, w: 0, role: 'QA Tester' }),
+        N('r4', 'approval', 'Submit release for approval', 'rel', { a: 15, w: 8, role: 'Release Approver' }),
+        N('d2', 'decision', 'Has the release been approved?', 'rel', { e: null }),
+        N('r5', 'system', 'Publish approved release', 'eng', { a: 20, w: 0, role: 'Release Engineer' }),
+        N('e', 'end', 'Release live', null),
+      ],
+      edges: [
+        edge('s', 'r1'),
+        edge('r1', 'r2'),
+        edge('r2', 'd1'),
+        edge('d1', 'r3', 'Yes', 80),
+        edge('d1', 'r1', 'No', 20, 2),
+        edge('r3', 'r4'),
+        edge('r4', 'd2'),
+        edge('d2', 'r5', 'Yes', 90),
+        edge('d2', 'r1', 'No', 10, 1),
+        edge('r5', 'e'),
+      ],
+    }),
+  );
+}
+
+function websiteChangeWorkflow(): Process {
+  const D = [dept('web', 'Developer / Change Owner', 28), dept('rev', 'Reviewer / Approver', 40)];
+  return lay(
+    makeProcess({
+      name: 'Website Change Approval Workflow',
+      category: 'Operations',
+      description: 'Simple request, preparation, review, approval, and publishing workflow for website updates.',
+      purpose: 'Ensure all website changes are reviewed and approved before going live.',
+      scope: 'From identifying a website change requirement through publication.',
+      departments: D,
+      settings: defaultSettings({ monthlyVolume: 16 }),
+      nodes: [
+        N('s', 'start', 'Change requirement identified', null),
+        N('w1', 'activity', 'Prepare website change', 'web', { a: 45, w: 0, role: 'Developer / Change Owner' }),
+        N('w2', 'approval', 'Review the change', 'rev', { a: 15, w: 4, role: 'Reviewer / Approver' }),
+        N('d1', 'decision', 'Approved for publication?', 'rev', { e: null }),
+        N('w3', 'system', 'Publish approved change', 'web', { a: 10, w: 0, role: 'Developer / Change Owner' }),
+        N('e', 'end', 'Change published', null),
+      ],
+      edges: [
+        edge('s', 'w1'),
+        edge('w1', 'w2'),
+        edge('w2', 'd1'),
+        edge('d1', 'w3', 'Yes', 85),
+        edge('d1', 'w1', 'No', 15, 2),
+        edge('w3', 'e'),
+      ],
+    }),
+  );
+}
+
+function clientIntakeWorkflow(): Process {
+  const D = [dept('biz', 'Business development', 30), dept('proj', 'Project team', 35), dept('lead', 'Approver', 50)];
+  return lay(
+    makeProcess({
+      name: 'New Client Project Intake and Kickoff',
+      category: 'Sales',
+      description: 'How a prospective client enquiry is qualified, scoped, proposed, approved, and kicked off.',
+      purpose: 'Turn suitable enquiries into clearly scoped, approved projects.',
+      scope: 'From receiving a new enquiry through scheduling the project kickoff.',
+      departments: D,
+      settings: defaultSettings({ monthlyVolume: 12 }),
+      nodes: [
+        N('s', 'start', 'Enquiry received', null),
+        N('c1', 'activity', 'Review initial requirements', 'biz', { a: 30, w: 2, role: 'Prospective Client Contact' }),
+        N('d1', 'decision', 'Is the enquiry suitable?', 'biz', { e: null }),
+        N('c2', 'activity', 'Scope the project', 'proj', { a: 90, w: 4, role: 'Project Team' }),
+        N('d2', 'decision', 'Is the proposed scope accepted?', 'proj', { e: null }),
+        N('c3', 'document', 'Prepare proposal', 'biz', { a: 60, w: 2, role: 'Business Development' }),
+        N('c4', 'approval', 'Submit proposal for approval', 'lead', { a: 20, w: 8, role: 'Approver' }),
+        N('d3', 'decision', 'Has the proposal been approved?', 'lead', { e: null }),
+        N('c5', 'activity', 'Schedule project kickoff', 'proj', { a: 30, w: 4, role: 'Project Team' }),
+        N('e1', 'end', 'Project kicked off', null),
+        N('e2', 'end', 'Enquiry closed', null),
+      ],
+      edges: [
+        edge('s', 'c1'),
+        edge('c1', 'd1'),
+        edge('d1', 'c2', 'Yes', 75),
+        edge('d1', 'e2', 'No', 25),
+        edge('c2', 'd2'),
+        edge('d2', 'c3', 'Yes', 85),
+        edge('d2', 'c2', 'Revise', 15, 2),
+        edge('c3', 'c4'),
+        edge('c4', 'd3'),
+        edge('d3', 'c5', 'Yes', 80),
+        edge('d3', 'c3', 'Revise', 10, 1),
+        edge('d3', 'e2', 'Rejected', 10),
+        edge('c5', 'e1'),
+      ],
+    }),
+  );
+}
+
 export const TEMPLATES: TemplateInfo[] = [
+  { id: 'task-review', name: 'Task Review and Approval Workflow', category: 'Operations', summary: 'In Progress, Peer Review, Acceptance Review and Done with priority shortcut and feedback loops.', complexity: 'Moderate', build: taskReviewWorkflow },
+  { id: 'mobile-release', name: 'Mobile App Release and Publishing Workflow', category: 'Operations', summary: 'Release candidate preparation, testing, documentation, approval and publishing.', complexity: 'Moderate', build: mobileReleaseWorkflow },
+  { id: 'website-change', name: 'Website Change Approval Workflow', category: 'Operations', summary: 'Prepare, review, approve and publish website updates with a revision loop.', complexity: 'Simple', build: websiteChangeWorkflow },
+  { id: 'client-intake', name: 'New Client Project Intake and Kickoff', category: 'Sales', summary: 'Qualify enquiry, scope project, prepare proposal, approve and schedule kickoff.', complexity: 'Detailed', build: clientIntakeWorkflow },
   { id: 'purchase', name: 'Purchase approval', category: 'Procurement', summary: 'Purchase request to purchase order, with quotations, budget check and management approval.', complexity: 'Detailed', build: purchaseCurrent },
   { id: 'sales-order', name: 'Sales order fulfilment', category: 'Sales', summary: 'Order entry, credit check, picking, delivery and invoicing.', complexity: 'Moderate', build: salesOrder },
   { id: 'invoice', name: 'Invoice approval', category: 'Finance', summary: 'Supplier invoice registration, three-way matching and approvals.', complexity: 'Moderate', build: invoiceApproval },

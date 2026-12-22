@@ -65,20 +65,22 @@ export function NodeProperties({ p, node, a, onDelete, onDuplicate }: { p: Proce
         <span>{NODE_TYPE_LABEL[node.type]}</span>
       </div>
       <Section title="Basic information">
-        <TextField label={node.type === 'annotation' ? 'Note' : 'Step name'} value={node.label} multiline={node.type === 'annotation'} onChange={(v) => updNode(p, node.id, { label: v }, 'label')} />
-        <SelectField label="Step type" value={node.type} options={TYPE_OPTIONS.map((t) => ({ value: t, label: NODE_TYPE_LABEL[t] }))} onChange={(v) => updNode(p, node.id, { type: v as NodeType })} />
+        <TextField label={node.type === 'annotation' ? 'Note' : node.type === 'decision' ? 'Decision question' : 'Name'} value={node.label} placeholder={node.type === 'decision' ? 'Has the request been approved?' : 'For example Review request'} multiline={node.type === 'annotation'} onChange={(v) => updNode(p, node.id, { label: v }, 'label')} />
         {node.type !== 'annotation' && node.type !== 'start' && node.type !== 'end' && (
+          <DeptSelect p={p} node={node} />
+        )}
+        {isWork && (
           <>
-            <DeptSelect p={p} node={node} />
-            <TextField label="Responsible role" value={node.role || ''} placeholder="For example Buyer" onChange={(v) => updNode(p, node.id, { role: v }, 'role')} />
-            <TextField label="Description" value={node.description || ''} multiline onChange={(v) => updNode(p, node.id, { description: v }, 'desc')} />
+            <DurationField label="Active time" hint="Time someone actively works on one request." value={node.active} onChange={(d) => updNode(p, node.id, { active: d }, 'active')} />
+            <DurationField label="Waiting time" hint="Queue or delay before the step completes. Not labour." value={node.waiting} onChange={(d) => updNode(p, node.id, { waiting: d }, 'waiting')} />
           </>
         )}
       </Section>
 
       {node.type === 'decision' && (
-        <Section title="Outgoing paths">
-          {outs.length === 0 && <p className="muted">Connect this decision to two or more steps.</p>}
+        <Section title="Decision branches (Yes / No)">
+          {outs.length === 0 && <p className="muted">Connect this decision to two steps: a <strong>Yes</strong> branch and a <strong>No</strong> branch.</p>}
+          {outs.length === 1 && <p className="hint err">Connect the second branch to its next step or end point so both outcomes are handled.</p>}
           {outs.map((e) => (
             <div key={e.id} className="path-row">
               <div className="path-to">
@@ -100,44 +102,51 @@ export function NodeProperties({ p, node, a, onDelete, onDuplicate }: { p: Proce
         </Section>
       )}
 
-      {isWork && (
-        <Section title="Time and effort">
-          <DurationField label="Active processing time" hint="Time someone actively works on one request." value={node.active} onChange={(d) => updNode(p, node.id, { active: d }, 'active')} />
-          <DurationField label="Waiting time" hint="Queue or delay before the step completes. Not labour." value={node.waiting} onChange={(d) => updNode(p, node.id, { waiting: d }, 'waiting')} />
-          <div className="grid2">
-            <NumField label="Employees involved" step={1} value={node.employees} onChange={(v) => updNode(p, node.id, { employees: v }, 'emp')} />
-            <NumField
-              label="Hourly labour cost"
-              prefix={sym(p)}
-              value={node.hourlyRate}
-              placeholder={deptRate !== null && deptRate !== undefined ? `${deptRate} (department)` : 'Not set'}
-              onChange={(v) => updNode(p, node.id, { hourlyRate: v }, 'rate')}
-            />
-          </div>
-          <NumField label="Other direct cost per execution" prefix={sym(p)} value={node.otherCost} hint="Fees, materials, courier and similar." onChange={(v) => updNode(p, node.id, { otherCost: v }, 'oc')} />
-          {missing.length > 0 && (
-            <div className="notice amber">
-              <I.info size={16} />
-              <span>Missing for a complete estimate: {missing.join(', ')}.</span>
+      <Section title="More details" defaultOpen={false}>
+        <SelectField label="Step type" value={node.type} options={TYPE_OPTIONS.map((t) => ({ value: t, label: NODE_TYPE_LABEL[t] }))} onChange={(v) => updNode(p, node.id, { type: v as NodeType })} />
+        {node.type !== 'annotation' && node.type !== 'start' && node.type !== 'end' && (
+          <>
+            <TextField label="Responsible role" value={node.role || ''} placeholder="For example Buyer" onChange={(v) => updNode(p, node.id, { role: v }, 'role')} />
+            <TextField label="Description" value={node.description || ''} multiline onChange={(v) => updNode(p, node.id, { description: v }, 'desc')} />
+          </>
+        )}
+        {isWork && (
+          <>
+            <div className="grid2">
+              <NumField label="Employees involved" step={1} value={node.employees} onChange={(v) => updNode(p, node.id, { employees: v }, 'emp')} />
+              <NumField
+                label="Hourly labour cost"
+                prefix={sym(p)}
+                value={node.hourlyRate}
+                placeholder={deptRate !== null && deptRate !== undefined ? `${deptRate} (department)` : 'Not set'}
+                onChange={(v) => updNode(p, node.id, { hourlyRate: v }, 'rate')}
+              />
             </div>
-          )}
-          <button className="link-btn" aria-expanded={adv} onClick={() => setAdv(!adv)}>
-            {adv ? 'Hide' : 'Show'} advanced assumptions
-          </button>
-          {adv && (
-            <div className="adv">
-              <div className="grid2">
-                <NumField label="Rework probability" suffix="%" max={100} value={node.reworkProbability} onChange={(v) => updNode(p, node.id, { reworkProbability: v }, 'rp')} />
-                <NumField label="Error rate" suffix="%" max={100} value={node.errorRate} hint="For reference only." onChange={(v) => updNode(p, node.id, { errorRate: v }, 'err')} />
+            <NumField label="Other direct cost per execution" prefix={sym(p)} value={node.otherCost} hint="Fees, materials, courier and similar." onChange={(v) => updNode(p, node.id, { otherCost: v }, 'oc')} />
+            {missing.length > 0 && (
+              <div className="notice amber">
+                <I.info size={16} />
+                <span>Missing for a complete estimate: {missing.join(', ')}.</span>
               </div>
-              <DurationField label="Rework duration" value={node.reworkDuration} onChange={(d) => updNode(p, node.id, { reworkDuration: d }, 'rd')} />
-              <NumField label="Capacity per day" step={1} value={node.capacityPerDay} hint="How many requests this step can complete in one working day." onChange={(v) => updNode(p, node.id, { capacityPerDay: v }, 'cap')} />
-              <Toggle label="Employees are occupied while waiting" desc="Counts waiting time as labour. Rarely appropriate." checked={!!node.occupiedWhileWaiting} onChange={(v) => updNode(p, node.id, { occupiedWhileWaiting: v })} />
-              <TextField label="Reference" value={node.reference || ''} placeholder="Procedure or form number" onChange={(v) => updNode(p, node.id, { reference: v }, 'ref')} />
-            </div>
-          )}
-        </Section>
-      )}
+            )}
+            <button className="link-btn" aria-expanded={adv} onClick={() => setAdv(!adv)}>
+              {adv ? 'Hide' : 'Show'} advanced assumptions
+            </button>
+            {adv && (
+              <div className="adv">
+                <div className="grid2">
+                  <NumField label="Rework probability" suffix="%" max={100} value={node.reworkProbability} onChange={(v) => updNode(p, node.id, { reworkProbability: v }, 'rp')} />
+                  <NumField label="Error rate" suffix="%" max={100} value={node.errorRate} hint="For reference only." onChange={(v) => updNode(p, node.id, { errorRate: v }, 'err')} />
+                </div>
+                <DurationField label="Rework duration" value={node.reworkDuration} onChange={(d) => updNode(p, node.id, { reworkDuration: d }, 'rd')} />
+                <NumField label="Capacity per day" step={1} value={node.capacityPerDay} hint="How many requests this step can complete in one working day." onChange={(v) => updNode(p, node.id, { capacityPerDay: v }, 'cap')} />
+                <Toggle label="Employees are occupied while waiting" desc="Counts waiting time as labour. Rarely appropriate." checked={!!node.occupiedWhileWaiting} onChange={(v) => updNode(p, node.id, { occupiedWhileWaiting: v })} />
+                <TextField label="Reference" value={node.reference || ''} placeholder="Procedure or form number" onChange={(v) => updNode(p, node.id, { reference: v }, 'ref')} />
+              </div>
+            )}
+          </>
+        )}
+      </Section>
 
       {isWork && (
         <Section title="Systems and work mode" defaultOpen={false}>

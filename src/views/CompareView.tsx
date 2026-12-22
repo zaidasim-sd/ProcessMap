@@ -5,6 +5,7 @@ import { I } from '../components/Icons';
 import { ProcessShell } from '../components/ProcessShell';
 import { Empty, NumField } from '../components/ui';
 import { compareRows, calcScenario, economics, type CompareRow } from '../engine/compare';
+import { diffProcesses } from '../engine/fixes';
 import { emptyFinance, oneTimeOf, recurringOf } from '../engine/finance';
 import type { FinanceInputs, Process, ScenarioDef } from '../engine/types';
 import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct } from '../engine/units';
@@ -127,6 +128,7 @@ export function CompareView({ process }: { process: Process }) {
   }
 
   const rows = compareRows(ac.r, ap.r);
+  const diffs = diffProcesses(current, proposed).filter((d) => d.status !== 'unchanged');
   const f: FinanceInputs = current.finance ?? emptyFinance();
   const setF = (patch: Partial<FinanceInputs>, key: string) => updateProcess(current.id, (x) => ({ ...x, finance: { ...(x.finance ?? emptyFinance()), ...patch } }), { coalesce: `fin.${key}` });
   const volume = f.volume ?? current.settings.monthlyVolume;
@@ -181,6 +183,44 @@ export function CompareView({ process }: { process: Process }) {
                 </section>
               ))}
             </div>
+            <section className="card">
+              <div className="row spread wrap">
+                <h2>What changed</h2>
+                <div className="legend" style={{ margin: 0 }}>
+                  <span><i className="sw" style={{ background: '#294c3d' }} /> Added</span>
+                  <span><i className="sw" style={{ background: '#d9b45f' }} /> Modified</span>
+                  <span><i className="sw" style={{ background: '#9b3b2c' }} /> Removed</span>
+                </div>
+              </div>
+              {diffs.length === 0 ? (
+                <p className="muted">No step-level differences detected between current and proposed processes.</p>
+              ) : (
+                <div className="scroll">
+                  <table className="table small">
+                    <thead>
+                      <tr>
+                        <th>Step</th>
+                        <th>Change</th>
+                        <th>Details</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {diffs.map((d) => (
+                        <tr key={`${d.status}-${d.label}`}>
+                          <td><strong>{d.label}</strong></td>
+                          <td>
+                            <span className={`tag ${d.status === 'added' ? '' : d.status === 'modified' ? 'amber' : ''}`} style={d.status === 'added' ? { background: 'var(--green)', color: 'var(--accent)' } : d.status === 'removed' ? { background: 'var(--red)', color: 'var(--red-ink)' } : undefined}>
+                              {d.status === 'added' ? 'Added' : d.status === 'modified' ? 'Changed' : 'Removed'}
+                            </span>
+                          </td>
+                          <td className="muted">{d.changes.join(' · ')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
             <section className="card">
               <h2>Operational comparison</h2>
               <CalcIssues items={[{ p: current, a: ac }, { p: proposed, a: ap }]} />
