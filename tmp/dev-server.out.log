@@ -1,0 +1,14 @@
+
+> processmap@1.0.0 dev
+> node scripts/dev.mjs
+
+Port 5173 is in use, trying another one...
+
+  VITE v5.4.21  ready in 559 ms
+
+  ➜  Local:   http://localhost:5174/
+  ➜  Network: http://172.27.208.1:5174/
+  ➜  Network: http://192.168.18.9:5174/
+  ➜  press h + enter to show help
+ProcessMap API listening on 8787
+2:20:23 PM [vite] hmr update /src/views/Commercial.tsx

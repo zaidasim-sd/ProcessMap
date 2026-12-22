@@ -1,0 +1,390 @@
+import { useMemo, useRef, useState } from 'react';
+import { setAnalyticsConsent, track } from '../analytics';
+import { Diagram } from '../components/Diagram';
+import { ExportModal } from '../components/ExportModal';
+import { I } from '../components/Icons';
+import { AppLayout, Footer, PublicHeader } from '../components/Site';
+import { Empty, Modal, NumField, SelectField, TextField, Toggle, toast } from '../components/ui';
+import { instantiate, TEMPLATES, type TemplateInfo } from '../data/templates';
+import { makeProcess } from '../engine/build';
+import { defaultSettings } from '../engine/build';
+import type { Process } from '../engine/types';
+import { CURRENCIES } from '../engine/units';
+import { nav } from '../router';
+import { NotesCreator } from '../ai/NotesCreator';
+import { addProcess, duplicateProcess, getState, importProcess, removeProcess, resetDemo, setPrefs, updateProcess, useStore } from '../store';
+
+export function createBlank(): string {
+  const prefs = getState().prefs;
+  const p = makeProcess({ name: 'Untitled process', nodes: [], edges: [], departments: [], settings: defaultSettings({ currency: prefs.defaultCurrency, workingHoursPerDay: prefs.workingHoursPerDay }) });
+  addProcess(p);
+  track('blank_process_created');
+  return p.id;
+}
+
+export function applyTemplate(t: TemplateInfo) {
+  const p = instantiate(t);
+  p.settings.currency = getState().prefs.defaultCurrency === 'USD' ? p.settings.currency : p.settings.currency;
+  addProcess(p);
+  track('template_selected', { template_id: t.id });
+  nav('map', p.id);
+}
+
+export function StartView() {
+  return (
+    <div className="public">
+      <PublicHeader />
+      <main className="start-page">
+        <h1>Create a clear process map</h1>
+        <p className="muted">Choose one starting point. You can change every step later.</p>
+        <NotesCreator />
+        <p className="muted small start-demo-link">Want to explore first? <button className="link-btn" onClick={() => { track('demo_opened'); nav('map', 'demo-current'); }}>Open the interactive example</button></p>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export function TemplatesView() {
+  const [cat, setCat] = useState('All');
+  const ready = TEMPLATES.filter((t) => t.build);
+  const planned = TEMPLATES.filter((t) => t.planned);
+  const cats = ['All', ...new Set(TEMPLATES.map((t) => t.category))];
+  const previews = useMemo(() => new Map(ready.map((t) => [t.id, t.build!()])), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = ready.filter((t) => cat === 'All' || t.category === cat);
+  const shownPlanned = planned.filter((t) => cat === 'All' || t.category === cat);
+  return (
+    <AppLayout view="templates" title="Templates">
+      <p className="muted lead-in">Every template uses a fictional organisation and fictional assumptions. Use one as a starting point, then change anything.</p>
+      <div className="chip-row" role="group" aria-label="Filter by category">
+        {cats.map((c) => (
+          <button key={c} className={`chip${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+      <div className="tpl-grid">
+        {shown.map((t) => {
+          const p = previews.get(t.id)!;
+          return (
+            <article key={t.id} className="tpl-card">
+              <Diagram process={p} className="thumb" opts={{ showMeta: false, compact: 4 }} />
+              <div className="tpl-body">
+                <div className="row spread">
+                  <span className="muted small">{t.category}</span>
+                  <span className="muted small">{t.complexity}</span>
+                </div>
+                <h2>{t.name}</h2>
+                <p>{t.summary}</p>
+                <div className="row spread">
+                  <span className="muted small">{p.nodes.filter((n) => !['start', 'end', 'annotation'].includes(n.type)).length} steps</span>
+                  <button className="btn sm" onClick={() => applyTemplate(t)}>
+                    Use template
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {shownPlanned.length > 0 && (
+        <section className="planned">
+          <h2>Planned templates</h2>
+          <p className="muted">Not yet available.</p>
+          <ul>
+            {shownPlanned.map((t) => (
+              <li key={t.id}>
+                <span>{t.name}</span>
+                <span className="muted small">{t.category}</span>
+                <span className="tag">Planned</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </AppLayout>
+  );
+}
+
+function ProcCard({ p, onExport }: { p: Process; onExport: (p: Process) => void }) {
+  const [menu, setMenu] = useState(false);
+  const [rename, setRename] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const steps = p.nodes.filter((n) => !['start', 'end', 'annotation'].includes(n.type)).length;
+  return (
+    <article className="proc-card">
+      <button className="thumb-btn" onClick={() => nav('map', p.id)} aria-label={`Open ${p.name}`}>
+        {p.nodes.length ? <Diagram process={p} className="thumb" opts={{ showMeta: false, compact: 4 }} /> : <div className="thumb empty-thumb">Empty canvas</div>}
+      </button>
+      <div className="proc-body">
+        {rename ? (
+          <input
+            className="cell-input"
+            autoFocus
+            aria-label="Process name"
+            defaultValue={p.name}
+            onBlur={(e) => {
+              updateProcess(p.id, (x) => ({ ...x, name: e.target.value.trim() || x.name }));
+              setRename(false);
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          />
+        ) : (
+          <h3>
+            <button className="link-btn plain" onClick={() => nav('map', p.id)}>
+              {p.name}
+            </button>
+          </h3>
+        )}
+        <div className="muted small">
+          {p.variant === 'proposed' ? 'Proposed · ' : ''}
+          {p.category ? `${p.category} · ` : ''}
+          {steps} steps · edited {new Date(p.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+        </div>
+      </div>
+      <div className="card-menu">
+        <button className="icon-btn sm" aria-label={`Actions for ${p.name}`} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <I.more />
+        </button>
+        {menu && (
+          <div className="menu" role="menu" onMouseLeave={() => setMenu(false)}>
+            <button role="menuitem" onClick={() => nav('map', p.id)}>
+              Open
+            </button>
+            <button role="menuitem" onClick={() => { setRename(true); setMenu(false); }}>
+              Rename
+            </button>
+            <button
+              role="menuitem"
+              onClick={() => {
+                duplicateProcess(p.id);
+                track('process_duplicated');
+                setMenu(false);
+                toast('Process duplicated');
+              }}
+            >
+              Duplicate
+            </button>
+            <button role="menuitem" onClick={() => { updateProcess(p.id, (x) => ({ ...x, archived: !x.archived })); setMenu(false); }}>
+              {p.archived ? 'Restore' : 'Archive'}
+            </button>
+            <button role="menuitem" onClick={() => { onExport(p); setMenu(false); }}>
+              Export
+            </button>
+            <button role="menuitem" className="danger" onClick={() => { setConfirm(true); setMenu(false); }}>
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+      {confirm && (
+        <Modal
+          title={`Delete “${p.name}”?`}
+          onClose={() => setConfirm(false)}
+          footer={
+            <>
+              <button className="btn ghost" onClick={() => setConfirm(false)}>
+                Cancel
+              </button>
+              <button className="btn danger-solid" onClick={() => removeProcess(p.id)}>
+                Delete permanently
+              </button>
+            </>
+          }
+        >
+          <p>The process is removed from this browser and cannot be recovered. Archive it instead if you may need it later.</p>
+        </Modal>
+      )}
+    </article>
+  );
+}
+
+export function ProcessesView() {
+  const procs = useStore((s) => s.processes);
+  const [exp, setExp] = useState<Process | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const list = Object.values(procs).sort((a, b) => b.updatedAt - a.updatedAt);
+  const active = list.filter((p) => !p.archived);
+  const archived = list.filter((p) => p.archived);
+  return (
+    <AppLayout
+      view="processes"
+      title="My Processes"
+      actions={
+        <>
+          <button className="btn ghost" onClick={() => fileRef.current?.click()}>
+            Import JSON
+          </button>
+          <button className="btn ghost" onClick={() => nav('templates')}>
+            Templates
+          </button>
+          <button className="btn primary" onClick={() => nav('map', createBlank())}>
+            <I.plus size={16} /> Create process
+          </button>
+        </>
+      }
+    >
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            const id = importProcess(await f.text());
+            toast('Process imported');
+            nav('map', id);
+          } catch (err) {
+            toast((err as Error).message || 'That file could not be imported', 'warn');
+          }
+          e.target.value = '';
+        }}
+      />
+      <p className="muted lead-in">Processes in this demonstration workspace are saved in this browser only. They are private and never published.</p>
+      {active.length === 0 ? (
+        <Empty title="No saved processes" action={<div className="row gap8"><button className="btn primary" onClick={() => nav('map', createBlank())}>Start with a blank canvas</button><button className="btn" onClick={() => nav('templates')}>Explore templates</button></div>}>
+          Start with a blank canvas or explore a ready-made business template.
+        </Empty>
+      ) : (
+        <>
+          <h2 className="sec-title">Recently edited</h2>
+          <div className="proc-grid">
+            {active.slice(0, 3).map((p) => (
+              <ProcCard key={p.id} p={p} onExport={setExp} />
+            ))}
+          </div>
+          {active.length > 3 && (
+            <>
+              <h2 className="sec-title">All saved processes</h2>
+              <div className="proc-grid">
+                {active.slice(3).map((p) => (
+                  <ProcCard key={p.id} p={p} onExport={setExp} />
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {archived.length > 0 && (
+        <section>
+          <button className="link-btn" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>
+            {showArchived ? 'Hide' : 'Show'} archived ({archived.length})
+          </button>
+          {showArchived && (
+            <div className="proc-grid">
+              {archived.map((p) => (
+                <ProcCard key={p.id} p={p} onExport={setExp} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {exp && <ExportModal process={exp} onClose={() => setExp(null)} />}
+    </AppLayout>
+  );
+}
+
+export function SharedView() {
+  const procs = useStore((s) => s.processes);
+  const marked = Object.values(procs).filter((p) => p.visibility !== 'private');
+  return (
+    <AppLayout view="shared" title="Shared Processes">
+      <Empty title="Nothing has been shared with you">
+        Shared processes need accounts and secure storage, which this prototype does not include. Processes are private by default and are never published automatically.
+      </Empty>
+      {marked.length > 0 && (
+        <section className="card">
+          <h2>Marked for sharing by you</h2>
+          <p className="muted">These processes have sharing turned on, but no link exists until accounts are enabled.</p>
+          <ul className="plain">
+            {marked.map((p) => (
+              <li key={p.id}>
+                <button className="link-btn" onClick={() => nav('map', p.id)}>
+                  {p.name}
+                </button>{' '}
+                <span className="muted small">· {p.visibility === 'shared-edit' ? 'can edit' : 'can view'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </AppLayout>
+  );
+}
+
+export function SettingsView() {
+  const prefs = useStore((s) => s.prefs);
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <AppLayout view="preferences" title="Settings">
+      <div className="settings-grid">
+        <section className="card">
+          <h2>Workspace</h2>
+          <TextField label="Workspace name" value={prefs.workspaceName} onChange={(v) => setPrefs({ workspaceName: v })} />
+          <SelectField label="Default currency for new processes" value={prefs.defaultCurrency} options={CURRENCIES.filter((c) => c !== 'CUSTOM').map((c) => ({ value: c, label: c }))} onChange={(v) => setPrefs({ defaultCurrency: v })} />
+          <NumField label="Default working hours per business day" min={1} max={24} value={prefs.workingHoursPerDay} onChange={(v) => v !== null && setPrefs({ workingHoursPerDay: v })} />
+        </section>
+        <section className="card">
+          <h2>Privacy</h2>
+          <Toggle
+            label="Record anonymous usage events"
+            desc="Optional. With your permission, content free events are stored in this browser for up to 90 days and are never sent to a server. Turning this off removes them."
+            checked={prefs.analyticsConsent === true}
+            onChange={setAnalyticsConsent}
+          />
+          <button className="link-btn" onClick={() => setPrefs({ onboardingDone: false })}>
+            Show the editor introduction again
+          </button>
+        </section>
+        <section className="card">
+          <h2>Account</h2>
+          <p className="muted">You are using a demonstration workspace without an account. Registration, saved processes across devices and team workspaces are planned.</p>
+          <button className="btn ghost sm" onClick={() => nav('plans')}>
+            See free and professional access
+          </button>
+        </section>
+        <section className="card">
+          <h2>Data in this browser</h2>
+          <p className="muted">Reset restores the demonstration processes and removes everything you created here.</p>
+          <button className="btn ghost sm danger" onClick={() => setConfirm(true)}>
+            Reset demonstration
+          </button>
+          <hr />
+          <h3 className="sub">Internal</h3>
+          <p className="muted small">The Vision71 product analytics view is for authorised Vision71 management. In this prototype, access is not restricted and the figures are fictional.</p>
+          <button className="btn ghost sm" onClick={() => nav('internal')}>
+            Open internal analytics (demonstration)
+          </button>
+        </section>
+      </div>
+      {confirm && (
+        <Modal
+          title="Reset the demonstration?"
+          onClose={() => setConfirm(false)}
+          footer={
+            <>
+              <button className="btn ghost" onClick={() => setConfirm(false)}>
+                Cancel
+              </button>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  resetDemo();
+                  setConfirm(false);
+                  toast('Demonstration reset');
+                }}
+              >
+                Reset
+              </button>
+            </>
+          }
+        >
+          <p>All processes created or changed in this browser will be removed. This cannot be undone.</p>
+        </Modal>
+      )}
+    </AppLayout>
+  );
+}

@@ -1,0 +1,5 @@
+import { describe, expect, it } from 'vitest';
+import { checkLimits, DEFAULT_LIMITS, requireConsent, type UsageRow } from './limits';
+import { TERMS_VERSION } from './config';
+const now=new Date('2026-12-15T12:00:00.000Z');const row=(n:number,token='v',cost=0.01):UsageRow=>({inputTokens:20,outputTokens:10,costUsd:cost,at:`2026-12-15T10:${String(n).padStart(2,'0')}:00.000Z`,visitorToken:token,termsVersion:TERMS_VERSION});
+describe('AI request limits and consent',()=>{it('blocks after five free requests and daily caps',()=>{expect(checkLimits(Array.from({length:5},(_,i)=>row(i)),'v',0,now)).toContain('five free');expect(checkLimits([row(1)],'other',80,now)).toContain('network');expect(checkLimits(Array.from({length:20},(_,i)=>row(i)),'v',0,now)).toContain('daily');});it('blocks at the monthly budget',()=>{const rows=[row(1,'v',1)];expect(checkLimits(rows,'other',0,now,{...DEFAULT_LIMITS,monthlyBudgetUsd:1})).toContain('monthly AI budget');});it('requires accepted current terms',()=>{expect(()=>requireConsent(false,TERMS_VERSION)).toThrow();expect(()=>requireConsent(true,'old')).toThrow();expect(()=>requireConsent(true,TERMS_VERSION)).not.toThrow();});});

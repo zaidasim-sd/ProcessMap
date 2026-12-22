@@ -1,0 +1,309 @@
+import { useEffect, useState } from 'react';
+import { track } from '../analytics';
+import { metric, Stat, StatusBadge } from '../components/Metrics';
+import { ProcessShell } from '../components/ProcessShell';
+import { BarRow, Empty } from '../components/ui';
+import type { Process } from '../engine/types';
+import { NODE_TYPE_LABEL } from '../engine/types';
+import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct } from '../engine/units';
+import { nav } from '../router';
+import { requestFocus } from '../store';
+import { duplicateProcess, removeProcess, useStore } from '../store';
+import { useAnalysis, type Analysis } from '../useAnalysis';
+import { ConsentGate } from '../ai/ConsentGate';
+import { suggestChanges } from '../ai/client';
+import { setPending } from '../ai/pending';
+import { TERMS_VERSION } from '../ai/terms';
+
+export function contributionRows(p: Process, a: Analysis) {
+  return [...a.r.contributions.values()]
+    .map((c) => {
+      const n = p.nodes.find((x) => x.id === c.nodeId)!;
+      const w = c.weight ?? 1;
+      return {
+        id: c.nodeId,
+        n,
+        weight: c.weight,
+        active: c.own.active * w,
+        waiting: c.own.waiting * w,
+        elapsed: c.own.elapsed * w,
+        labourH: (c.own.labourMin * w) / 60,
+        cost: (c.own.labourCost + c.own.otherCost) * w,
+      };
+    })
+    .filter((r) => r.n && !['start', 'end'].includes(r.n.type));
+}
+
+export function AnalysisView({ process: p }: { process: Process }) {
+  const a = useAnalysis(p)!;
+  const aiAccepted = useStore(s => s.prefs.aiConsent?.accepted === true && s.prefs.aiConsent?.termsVersion === TERMS_VERSION);
+  const [costBy, setCostBy] = useState<'department' | 'activity'>('department');
+  const [impactBy, setImpactBy] = useState<'time' | 'cost'>('time');
+  const [fixBusy, setFixBusy] = useState<string | null>(null);
+  const [fixError, setFixError] = useState('');
+  useEffect(() => track('analysis_opened', { view: 'dashboard' }), []);
+  const hpd = p.settings.workingHoursPerDay;
+  const rows = contributionRows(p, a);
+  const unweighted = rows.some((r) => r.weight === null);
+  const e = a.r.expected;
+  const show = (ids: string[], key: string) => {
+    requestFocus(ids, key);
+    nav('map', p.id);
+  };
+  async function showFix(finding: typeof a.findings[number]) {
+    setFixError(''); setFixBusy(finding.id);
+    const id = duplicateProcess(p.id, true);
+    if (!id) { setFixBusy(null); return; }
+    try { const proposed = { ...p, id, variant: 'proposed' as const, baseId: p.id }; const response = await suggestChanges(proposed, `Suggest a small improvement for this finding: ${finding.title}. Consider these affected step identifiers: ${finding.nodeIds.join(', ')}.`); setPending(id, response.proposals); nav('map', id); }
+    catch (e) { removeProcess(id); setFixError(e instanceof Error ? e.message : 'Could not suggest a fix.'); }
+    finally { setFixBusy(null); }
+  }
+
+  const deptCost = new Map<string, number>();
+  for (const r of rows) {
+    const k = r.n.departmentId ? p.departments.find((d) => d.id === r.n.departmentId)?.name ?? 'Unassigned' : 'Unassigned';
+    deptCost.set(k, (deptCost.get(k) ?? 0) + r.cost);
+  }
+  const costRows = costBy === 'department' ? [...deptCost.entries()].map(([k, v]) => ({ id: k, label: k, v })) : rows.map((r) => ({ id: r.id, label: r.n.label, v: r.cost }));
+  costRows.sort((x, y) => y.v - x.v);
+  const maxCost = Math.max(0, ...costRows.map((r) => r.v));
+
+  const timeRows = [...rows].filter((r) => r.elapsed > 0).sort((x, y) => y.elapsed - x.elapsed);
+  const maxElapsed = Math.max(0, ...timeRows.map((r) => r.elapsed));
+  const impact = [...rows].sort((x, y) => (impactBy === 'time' ? y.elapsed - x.elapsed : y.cost - x.cost)).slice(0, 6);
+
+  return (
+    <ProcessShell process={p} view="analysis">
+      <main className="page analysis-page">
+        <div className="page-head">
+          <div>
+            <h1>Process analysis</h1>
+            <p className="muted">
+              Calculated only from the assumptions in this process. {p.isDemo ? 'All figures are fictional demonstration assumptions, not industry benchmarks.' : ''}
+            </p>
+          </div>
+          <StatusBadge a={a} />
+        </div>
+
+        <section className="kpis" aria-label="Summary">
+          <Stat big label="Estimated cycle time" m={metric(a, p, 'cycle')} />
+          <Stat big label="Monthly labour effort" m={metric(a, p, 'mlabour')} />
+          <Stat big label="Monthly process cost" m={metric(a, p, 'mcost')} />
+          <Stat big label="Waiting time proportion" m={metric(a, p, 'waitShare')} />
+        </section>
+
+        {a.r.status === 'none' ? (
+          <Empty title="No operational assumptions" action={<button className="btn primary" onClick={() => nav('map', p.id)}>Open the process map</button>}>
+            Add processing times and costs to understand how this process performs.
+          </Empty>
+        ) : (
+          <div className="dash-grid">
+            <section className="card">
+              <h2>Where does the cycle time go?</h2>
+              {e ? (
+                <>
+                  <div className="split-bar" role="img" aria-label={`Active ${fmtDuration(e.active, hpd)}, waiting ${fmtDuration(e.waiting, hpd)}`}>
+                    <span className="seg-active" style={{ width: `${(e.active / Math.max(1, e.elapsed)) * 100}%` }} />
+                    <span className="seg-wait" style={{ width: `${(e.waiting / Math.max(1, e.elapsed)) * 100}%` }} />
+                  </div>
+                  <div className="legend">
+                    <span>
+                      <i className="sw active" /> Active work {fmtDuration(e.active, hpd)}
+                    </span>
+                    <span>
+                      <i className="sw wait" /> Waiting {fmtDuration(e.waiting, hpd)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="muted">Branch probabilities are incomplete, so cycle time ranges from {fmtDuration(a.r.lo.elapsed, hpd)} to {fmtDuration(a.r.hi.elapsed, hpd)} depending on the path.</p>
+              )}
+              <div className="bars">
+                {timeRows.slice(0, 8).map((r) => (
+                  <BarRow key={r.id} label={r.n.label} value={r.elapsed} max={maxElapsed} display={fmtDuration(r.elapsed, hpd)} tone={r.waiting > r.active ? 'amber' : 'green'} onClick={() => show([r.id], `t-${r.id}`)} />
+                ))}
+              </div>
+              <p className="fine">Elapsed time per request, including expected repeats. Amber bars are mostly waiting. Parallel steps overlap, so bars can add up to more than the cycle time.</p>
+            </section>
+
+            <section className="card">
+              <div className="row spread">
+                <h2>Cost breakdown</h2>
+                <div className="seg sm" role="group" aria-label="Group cost by">
+                  <button className={costBy === 'department' ? 'on' : ''} aria-pressed={costBy === 'department'} onClick={() => setCostBy('department')}>
+                    Department
+                  </button>
+                  <button className={costBy === 'activity' ? 'on' : ''} aria-pressed={costBy === 'activity'} onClick={() => setCostBy('activity')}>
+                    Activity
+                  </button>
+                </div>
+              </div>
+              {a.r.costComplete ? (
+                <div className="bars">
+                  {costRows
+                    .filter((r) => r.v > 0)
+                    .slice(0, 8)
+                    .map((r) => (
+                      <BarRow key={r.id} label={r.label} value={r.v} max={maxCost} display={fmtMoney(r.v, p.settings)} />
+                    ))}
+                </div>
+              ) : (
+                <p className="muted">Some activities are missing the information required for a complete estimate.</p>
+              )}
+              <p className="fine">Cost per request{unweighted ? ' per execution (branch probabilities incomplete)' : ', weighted by how often each step runs'}. Waiting time is not costed as labour.</p>
+            </section>
+
+            <section className="card span2">
+              <div className="row spread">
+                <h2>Highest-impact activities</h2>
+                <div className="seg sm" role="group" aria-label="Rank by">
+                  <button className={impactBy === 'time' ? 'on' : ''} aria-pressed={impactBy === 'time'} onClick={() => setImpactBy('time')}>
+                    Time
+                  </button>
+                  <button className={impactBy === 'cost' ? 'on' : ''} aria-pressed={impactBy === 'cost'} onClick={() => setImpactBy('cost')}>
+                    Cost
+                  </button>
+                </div>
+              </div>
+              <div className="scroll">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Step</th>
+                      <th>Type</th>
+                      <th className="r">Runs per request</th>
+                      <th className="r">Active</th>
+                      <th className="r">Waiting</th>
+                      <th className="r">Labour</th>
+                      <th className="r">Cost</th>
+                      <th className="r">Monthly cost</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {impact.map((r) => (
+                      <tr key={r.id}>
+                        <td>
+                          <button className="link-btn" onClick={() => show([r.id], `i-${r.id}`)}>
+                            {r.n.label}
+                          </button>
+                        </td>
+                        <td>{NODE_TYPE_LABEL[r.n.type]}</td>
+                        <td className="r num">{r.weight === null ? '—' : r.weight.toFixed(2)}</td>
+                        <td className="r num">{fmtDuration(r.active, hpd)}</td>
+                        <td className="r num">{fmtDuration(r.waiting, hpd)}</td>
+                        <td className="r num">{fmtHours(r.labourH)}</td>
+                        <td className="r num">{a.r.costComplete ? fmtMoney(r.cost, p.settings) : '—'}</td>
+                        <td className="r num">{a.r.costComplete && p.settings.monthlyVolume !== null ? fmtMoney(r.cost * p.settings.monthlyVolume, p.settings) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="card span2">
+              <h2>Potential improvement opportunities</h2>
+              <p className="muted">Ask AI for a proposal on a copied version. Review and accept changes in the map before comparing.</p>
+              <ConsentGate />
+              {fixError&&<p className="notice amber">{fixError}</p>}
+              {a.findings.length === 0 ? (
+                <p className="muted">No findings from the current assumptions.</p>
+              ) : (
+                <div className="finding-cards">
+                  {a.findings.map((f) => (
+                    <article key={f.id} className={`fcard ${f.level}`}>
+                      <h3>{f.title}</h3>
+                      <p>{f.what}</p>
+                      <dl>
+                        <dt>Based on</dt>
+                        <dd>{f.inputs}</dd>
+                        <dt>Why it may matter</dt>
+                        <dd>{f.why}</dd>
+                        <dt>Worth investigating</dt>
+                        <dd>{f.investigate}</dd>
+                      </dl>
+                      {f.nodeIds.length > 0 && (
+                        <button className="link-btn sm" onClick={() => show(f.nodeIds, f.id)}>
+                          Show on map
+                        </button>
+                      )}
+                      <button className="btn sm" disabled={!aiAccepted||fixBusy!==null} onClick={() => void showFix(f)}>{fixBusy===f.id?'Preparing proposal…':'Show the fix'}</button>
+                    </article>
+                  ))}
+                </div>
+              )}
+              <p className="fine">Findings are rule-based observations. A long step is not necessarily a bottleneck: a bottleneck is a capacity constraint, identified only where capacity per day has been entered.</p>
+            </section>
+
+            <section className="card">
+              <h2>Process structure</h2>
+              <dl className="kv">
+                <dt>Process steps</dt>
+                <dd className="num">{a.r.structure.steps}</dd>
+                <dt>Manual activities</dt>
+                <dd className="num">{a.r.structure.manual}</dd>
+                <dt>Approval points</dt>
+                <dd className="num">{a.r.structure.approvals}</dd>
+                <dt>Decision points</dt>
+                <dd className="num">{a.r.structure.decisions}</dd>
+                <dt>Departments</dt>
+                <dd className="num">{a.r.structure.departments}</dd>
+                <dt>Departmental handoffs</dt>
+                <dd className="num">{a.r.structure.handoffs}</dd>
+                <dt>Monthly volume</dt>
+                <dd className="num">{fmtNum(p.settings.monthlyVolume)}</dd>
+              </dl>
+            </section>
+            <section className="card">
+              <h2>Systems used</h2>
+              {a.r.structure.systems.length ? (
+                <ul className="sys-list">
+                  {a.r.structure.systems.map((s) => (
+                    <li key={s}>
+                      <span>{s}</span>
+                      <span className="muted num">{p.nodes.filter((n) => n.systems.includes(s)).length} steps</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">No systems recorded yet.</p>
+              )}
+              {e && (
+                <p className="fine">
+                  Per request: {fmtHours(e.labourMin / 60)} of labour across {fmtDuration(e.elapsed, hpd)} elapsed ({fmtPct((e.waiting / Math.max(1, e.elapsed)) * 100)} waiting).
+                </p>
+              )}
+            </section>
+
+            {(a.r.missing.length > 0 || a.issues.some((i) => i.level !== 'info')) && (
+              <section className="card span2">
+                <h2>What needs attention</h2>
+                <ul className="plain">
+                  {a.issues
+                    .filter((i) => i.level !== 'info')
+                    .map((i) => (
+                      <li key={i.id} className={i.level === 'error' ? 'err' : ''}>
+                        {i.message}
+                      </li>
+                    ))}
+                  {[...a.missingByNode.entries()].map(([id, f]) => (
+                    <li key={id}>
+                      <strong>{p.nodes.find((n) => n.id === id)?.label}</strong>: missing {f.join(', ')}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+        <div className="soft-cta wide">
+          <strong>Interested in automating this process?</strong>
+          <span>Vision71 Technologies can help you investigate custom software, integration and automation requirements.</span>
+          <button className="btn ghost sm" onClick={() => nav('enquiry', p.id)}>
+            Talk to Vision71
+          </button>
+        </div>
+      </main>
+    </ProcessShell>
+  );
+}

@@ -1,0 +1,5 @@
+.env
+server/data/
+data/ai-comparison-*.csv
+node_modules/
+dist/

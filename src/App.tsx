@@ -1,0 +1,107 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { AppLayout } from './components/Site';
+import { Empty, Toasts, warmDownloads } from './components/ui';
+import { nav, PROCESS_VIEWS, useRoute } from './router';
+import { setLastOpened, useStore } from './store';
+import { setAnalyticsConsent } from './analytics';
+import { Landing } from './views/Landing';
+import { ProcessesView, SettingsView, SharedView, StartView, TemplatesView } from './views/Workspace';
+import { AboutView, ContactView, EnquiryView, FeedbackView, PlansView, PrivacyView, TermsView } from './views/Commercial';
+
+const EditorView = lazy(() => import('./editor/Editor').then((m) => ({ default: m.EditorView })));
+const AnalysisView = lazy(() => import('./views/AnalysisView').then((m) => ({ default: m.AnalysisView })));
+const CompareView = lazy(() => import('./views/CompareView').then((m) => ({ default: m.CompareView })));
+const DocumentView = lazy(() => import('./views/DocumentView').then((m) => ({ default: m.DocumentView })));
+const ReportView = lazy(() => import('./views/ReportView').then((m) => ({ default: m.ReportView })));
+const InternalView = lazy(() => import('./views/InternalView').then((m) => ({ default: m.InternalView })));
+
+function ConsentBar() {
+  const c = useStore((s) => s.prefs.analyticsConsent);
+  if (c !== null) return null;
+  return (
+    <div className="consent-bar" role="region" aria-label="Usage events">
+      <span>Allow optional usage statistics? Content free events stay in this browser for up to 90 days. They are never sent to a server. You can change this choice in Settings.</span>
+      <div className="consent-actions">
+        <button className="consent-decline" onClick={() => setAnalyticsConsent(false)}>Decline</button>
+        <button className="consent-allow" onClick={() => setAnalyticsConsent(true)}>Allow</button>
+      </div>
+    </div>
+  );
+}
+
+export function App() {
+  const route = useRoute();
+  const process = useStore((s) => (route.id ? s.processes[route.id] : undefined));
+  useEffect(() => warmDownloads(), []);
+  useEffect(() => {
+    if (process) setLastOpened(process.id);
+  }, [process?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  let body: React.ReactNode;
+  if (PROCESS_VIEWS.includes(route.view)) {
+    if (!process)
+      body = (
+        <AppLayout view="processes">
+          <Empty title="This process is not in this browser" action={<button className="btn primary" onClick={() => nav('processes')}>Go to My Processes</button>}>
+            Processes are stored only in the browser where they were created. It may have been deleted, or the demonstration may have been reset.
+          </Empty>
+        </AppLayout>
+      );
+    else if (route.view === 'map') body = <EditorView key={process.id} process={process} />;
+    else if (route.view === 'analysis') body = <AnalysisView process={process} />;
+    else if (route.view === 'compare') body = <CompareView process={process} />;
+    else if (route.view === 'document') body = <DocumentView process={process} />;
+    else body = <ReportView process={process} />;
+  } else {
+    switch (route.view) {
+      case 'start':
+        body = <StartView />;
+        break;
+      case 'templates':
+        body = <TemplatesView />;
+        break;
+      case 'processes':
+        body = <ProcessesView />;
+        break;
+      case 'shared':
+        body = <SharedView />;
+        break;
+      case 'preferences':
+        body = <SettingsView />;
+        break;
+      case 'plans':
+        body = <PlansView />;
+        break;
+      case 'enquiry':
+        body = <EnquiryView processId={route.id} />;
+        break;
+      case 'internal':
+        body = <InternalView />;
+        break;
+      case 'about':
+        body = <AboutView />;
+        break;
+      case 'privacy':
+        body = <PrivacyView />;
+        break;
+      case 'terms':
+        body = <TermsView />;
+        break;
+      case 'contact':
+        body = <ContactView />;
+        break;
+      case 'feedback':
+        body = <FeedbackView />;
+        break;
+      default:
+        body = <Landing />;
+    }
+  }
+  return (
+    <>
+      <Suspense fallback={<div className="loading">Loading…</div>}>{body}</Suspense>
+      <ConsentBar />
+      <Toasts />
+    </>
+  );
+}

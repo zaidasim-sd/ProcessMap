@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">ProcessMap simplified process editor mockup</title>
+  <desc id="desc">A clean process mapping screen with a simple three step guide, an obvious add decision action, a sample conditional branch and a focused decision editing panel.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="8" flood-color="#18352C" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#92A39A" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text { font-family: Aptos, Arial, sans-serif; fill: #20312A; }
+      .muted { fill: #718078; }
+      .white { fill: #FFFFFF; }
+      .small { font-size: 13px; }
+      .label { font-size: 14px; font-weight: 600; }
+      .body { font-size: 16px; }
+      .title { font-size: 19px; font-weight: 700; }
+      .tiny { font-size: 11px; }
+      .card { fill: #FFFFFF; stroke: #DDE5E0; stroke-width: 1.3; }
+    </style>
+  </defs>
+
+  <!-- page -->
+  <rect width="1600" height="1000" fill="#F7F9F7"/>
+
+  <!-- top navigation -->
+  <rect width="1600" height="72" fill="#FFFFFF"/>
+  <line x1="0" y1="71.5" x2="1600" y2="71.5" stroke="#E2E8E4"/>
+  <rect x="38" y="21" width="31" height="31" rx="8" fill="#285944"/>
+  <path d="M46 42 L53 34 L59 39 L64 33" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="80" y="43" class="title">ProcessMap</text>
+  <text x="276" y="43" class="body" font-weight="600">Purchase request</text>
+  <rect x="478" y="25" width="72" height="24" rx="12" fill="#EDF3EF"/>
+  <text x="514" y="42" text-anchor="middle" class="tiny" fill="#426B55">Current</text>
+
+  <rect x="670" y="15" width="370" height="43" rx="11" fill="#F1F4F2"/>
+  <rect x="676" y="19" width="109" height="35" rx="8" fill="#FFFFFF" stroke="#DDE5E0"/>
+  <text x="730" y="42" text-anchor="middle" class="label">1  Map</text>
+  <text x="850" y="42" text-anchor="middle" class="body muted">2  Understand</text>
+  <text x="980" y="42" text-anchor="middle" class="body muted">3  Improve</text>
+  <circle cx="1197" cy="36" r="5" fill="#4D8B6A"/>
+  <text x="1211" y="41" class="small muted">Saved just now</text>
+  <rect x="1377" y="17" width="83" height="38" rx="8" fill="#FFFFFF" stroke="#CCD8D1"/>
+  <text x="1418" y="41" text-anchor="middle" class="small" font-weight="600">Share</text>
+  <rect x="1470" y="17" width="94" height="38" rx="8" fill="#285944"/>
+  <text x="1517" y="41" text-anchor="middle" class="small white" font-weight="600">Next step</text>
+
+  <!-- intro and step counter -->
+  <text x="42" y="119" class="title" font-size="23">Map the work as it happens</text>
+  <text x="42" y="148" class="body muted">Start with the main path. Add a decision when the next step depends on an answer.</text>
+  <rect x="1361" y="100" width="199" height="48" rx="10" fill="#FFFFFF" stroke="#DDE5E0"/>
+  <text x="1380" y="121" class="small muted">MAP CHECK</text>
+  <circle cx="1388" cy="136" r="5" fill="#D89B36"/>
+  <text x="1401" y="141" class="small">One branch to finish</text>
+
+  <!-- simple action bar -->
+  <rect x="42" y="174" width="995" height="64" rx="12" fill="#FFFFFF" stroke="#DDE5E0"/>
+  <text x="63" y="201" class="small muted">ADD TO YOUR PROCESS</text>
+  <rect x="248" y="185" width="133" height="42" rx="8" fill="#FFFFFF" stroke="#CCD8D1"/>
+  <text x="314" y="212" text-anchor="middle" class="label">＋  Step</text>
+  <rect x="394" y="185" width="174" height="42" rx="8" fill="#EDF4EF" stroke="#75A18A" stroke-width="1.5"/>
+  <path d="M414 206 L425 195 L436 206 L425 217 Z" fill="#FFFFFF" stroke="#4F7C61" stroke-width="1.4"/>
+  <text x="494" y="212" text-anchor="middle" class="label" fill="#285944">＋  Decision</text>
+  <text x="586" y="211" class="small muted">Split the process by answer.</text>
+  <line x1="809" y1="187" x2="809" y2="225" stroke="#E2E8E4"/>
+  <text x="830" y="203" class="small" font-weight="600">Tip</text>
+  <text x="830" y="221" class="small muted">Select a shape to edit it.</text>
+
+  <!-- canvas -->
+  <rect x="42" y="256" width="995" height="696" rx="12" fill="#FBFCFB" stroke="#DDE5E0"/>
+  <rect x="43" y="257" width="993" height="50" rx="12" fill="#FFFFFF"/>
+  <path d="M43 295 L1036 295" stroke="#E4EAE6"/>
+  <text x="65" y="288" class="label">Purchase request to purchase order</text>
+  <text x="1005" y="288" text-anchor="end" class="small muted">Example map</text>
+
+  <!-- canvas grid -->
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#E5EBE7"/>
+  </pattern>
+  <rect x="43" y="307" width="993" height="644" fill="url(#dots)"/>
+
+  <!-- start node -->
+  <rect x="80" y="390" width="148" height="64" rx="32" fill="#EDF4EF" stroke="#8FB19A" stroke-width="1.4"/>
+  <text x="154" y="418" text-anchor="middle" class="label">Need identified</text>
+  <text x="154" y="438" text-anchor="middle" class="tiny muted">Start</text>
+
+  <!-- connector -->
+  <path d="M228 422 L300 422" fill="none" stroke="#92A39A" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- step one -->
+  <rect x="311" y="382" width="206" height="80" rx="10" class="card" filter="url(#shadow)"/>
+  <text x="331" y="411" class="label">Complete request</text>
+  <text x="331" y="435" class="small muted">Requester · 15 min</text>
+  <text x="331" y="453" class="tiny muted">Add owner and time if known</text>
+
+  <!-- connector to decision -->
+  <path d="M517 422 L591 422" fill="none" stroke="#92A39A" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- selected decision diamond -->
+  <path d="M681 365 L742 422 L681 479 L620 422 Z" fill="#FFFFFF" stroke="#3F7959" stroke-width="2.5" filter="url(#shadow)"/>
+  <text x="681" y="416" text-anchor="middle" class="small" font-weight="700">Complete?</text>
+  <text x="681" y="434" text-anchor="middle" class="tiny muted">Decision</text>
+  <circle cx="681" cy="365" r="4" fill="#3F7959"/>
+  <circle cx="742" cy="422" r="4" fill="#3F7959"/>
+  <circle cx="681" cy="479" r="4" fill="#3F7959"/>
+  <circle cx="620" cy="422" r="4" fill="#3F7959"/>
+
+  <!-- branch paths -->
+  <path d="M742 422 L792 422 L792 389 L830 389" fill="none" stroke="#92A39A" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="757" y="394" width="50" height="24" rx="12" fill="#FFFFFF" stroke="#DDE5E0"/>
+  <text x="782" y="410" text-anchor="middle" class="tiny" font-weight="600">Yes</text>
+  <rect x="841" y="354" width="157" height="70" rx="10" class="card"/>
+  <text x="860" y="382" class="label">Manager review</text>
+  <text x="860" y="405" class="small muted">Manager · 10 min</text>
+
+  <path d="M681 479 L681 567 L517 567" fill="none" stroke="#92A39A" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="696" y="519" width="126" height="24" rx="12" fill="#FFFFFF" stroke="#DDE5E0"/>
+  <text x="759" y="535" text-anchor="middle" class="tiny" font-weight="600">Needs changes</text>
+  <rect x="350" y="532" width="167" height="70" rx="10" class="card"/>
+  <text x="370" y="560" class="label">Return to requester</text>
+  <text x="370" y="582" class="small muted">Add missing details</text>
+
+  <!-- downstream outcome -->
+  <path d="M919 424 L919 473" fill="none" stroke="#92A39A" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="841" y="484" width="157" height="70" rx="10" class="card"/>
+  <text x="860" y="512" class="label">Collect quotes</text>
+  <text x="860" y="535" class="small muted">Procurement · 2 days</text>
+
+  <!-- gentle blank canvas cue -->
+  <rect x="90" y="708" width="520" height="132" rx="12" fill="#FFFFFF" stroke="#E2E8E4" stroke-dasharray="6 5"/>
+  <circle cx="122" cy="742" r="14" fill="#EDF4EF"/>
+  <text x="122" y="747" text-anchor="middle" class="label" fill="#285944">i</text>
+  <text x="150" y="747" class="label">Keep the map simple</text>
+  <text x="116" y="779" class="small muted">Add the steps people actually do. Add waiting time only when you know it.</text>
+  <text x="116" y="803" class="small muted">You can add costs and systems later.</text>
+
+  <!-- right properties panel -->
+  <rect x="1058" y="174" width="502" height="778" rx="12" fill="#FFFFFF" stroke="#DDE5E0" filter="url(#shadow)"/>
+  <text x="1088" y="211" class="title">Decision details</text>
+  <text x="1088" y="238" class="small muted">Give the question a clear name. Then choose what each answer does.</text>
+  <line x1="1088" y1="260" x2="1530" y2="260" stroke="#E3E9E5"/>
+
+  <text x="1088" y="291" class="small" font-weight="600">Decision question</text>
+  <rect x="1088" y="304" width="442" height="48" rx="8" fill="#FFFFFF" stroke="#B8C9BE"/>
+  <text x="1105" y="334" class="body">Is the request complete?</text>
+
+  <text x="1088" y="388" class="small" font-weight="600">When the answer is Yes</text>
+  <rect x="1088" y="402" width="442" height="62" rx="8" fill="#F8FAF8" stroke="#DDE5E0"/>
+  <rect x="1103" y="418" width="49" height="28" rx="14" fill="#E8F1EB"/>
+  <text x="1127" y="437" text-anchor="middle" class="small" font-weight="600" fill="#285944">Yes</text>
+  <text x="1170" y="428" class="small muted">Continue to</text>
+  <text x="1170" y="448" class="label">Manager review</text>
+  <path d="M1504 427 L1512 433 L1504 439" fill="none" stroke="#75857D" stroke-width="1.6"/>
+
+  <text x="1088" y="496" class="small" font-weight="600">When the answer is No</text>
+  <rect x="1088" y="510" width="442" height="62" rx="8" fill="#F8FAF8" stroke="#DDE5E0"/>
+  <rect x="1103" y="527" width="49" height="28" rx="14" fill="#F3F0E8"/>
+  <text x="1127" y="546" text-anchor="middle" class="small" font-weight="600" fill="#87652D">No</text>
+  <text x="1170" y="535" class="small muted">Continue to</text>
+  <text x="1170" y="555" class="label">Return to requester</text>
+  <path d="M1504 535 L1512 541 L1504 547" fill="none" stroke="#75857D" stroke-width="1.6"/>
+
+  <rect x="1088" y="597" width="442" height="54" rx="9" fill="#FFF8E9" stroke="#E9D7AE"/>
+  <circle cx="1110" cy="624" r="9" fill="#D89B36"/>
+  <text x="1110" y="628" text-anchor="middle" class="tiny" fill="#FFFFFF" font-weight="700">!</text>
+  <text x="1128" y="620" class="small" font-weight="600">One path still needs a connection</text>
+  <text x="1128" y="639" class="tiny muted">Choose a step on the map to finish the branch.</text>
+
+  <line x1="1088" y1="682" x2="1530" y2="682" stroke="#E3E9E5"/>
+  <text x="1088" y="713" class="label">Optional details</text>
+  <text x="1088" y="737" class="small muted">Add probabilities or notes if they are useful.</text>
+  <text x="1088" y="785" class="small" font-weight="600">Chance this answer occurs</text>
+  <rect x="1088" y="798" width="140" height="44" rx="8" fill="#FFFFFF" stroke="#DDE5E0"/>
+  <text x="1105" y="826" class="body">90%</text>
+  <text x="1252" y="824" class="small muted">Optional estimate</text>
+
+  <line x1="1088" y1="875" x2="1530" y2="875" stroke="#E3E9E5"/>
+  <rect x="1088" y="891" width="130" height="40" rx="8" fill="#FFFFFF" stroke="#CCD8D1"/>
+  <text x="1153" y="916" text-anchor="middle" class="small" font-weight="600">Delete decision</text>
+  <rect x="1367" y="891" width="163" height="40" rx="8" fill="#285944"/>
+  <text x="1449" y="916" text-anchor="middle" class="small white" font-weight="600">Done</text>
+
+  <!-- footer note -->
+  <text x="44" y="980" class="tiny muted">Concept mockup for discussion. The existing editor has more detailed controls.</text>
+</svg>
