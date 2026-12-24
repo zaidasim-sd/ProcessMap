@@ -194,12 +194,24 @@ export function setLastOpened(id: string) {
 }
 
 export function resetDemo() {
-  past.clear();
-  future.clear();
   const s = seed();
+  for (const id of Object.keys(s.processes)) {
+    past.delete(id);
+    future.delete(id);
+  }
   s.prefs.onboardingDone = state.prefs.onboardingDone;
   s.prefs.analyticsConsent = state.prefs.analyticsConsent;
-  set(s);
+  const demoIds = new Set(Object.keys(s.processes));
+  const processes = Object.fromEntries(
+    Object.entries(state.processes)
+      .filter(([id]) => !demoIds.has(id))
+      .map(([id, process]) => [id, {
+        ...process,
+        baseId: process.baseId && demoIds.has(process.baseId) ? null : process.baseId,
+        proposedId: process.proposedId && demoIds.has(process.proposedId) ? null : process.proposedId,
+      }]),
+  );
+  set({ ...s, processes: { ...processes, ...s.processes } });
 }
 
 export function importProcess(json: string): string {

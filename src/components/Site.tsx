@@ -1,31 +1,36 @@
 import { useState, type ReactNode } from 'react';
-import { nav, type View } from '../router';
-import { I, Logo } from './Icons';
+import { nav, useRoute, type View } from '../router';
+import { I } from './Icons';
+
+const PROCESSMAP_LOGO = '/processmap-flowchart-logo.png';
+const VISION71_WEBSITE = 'https://vision71tech.com/';
 
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const route = useRoute();
+  const link = (label: string, view: View) => (
+    <button key={view} className={route.view === view ? 'on' : ''} aria-current={route.view === view ? 'page' : undefined} onClick={() => { nav(view); setOpen(false); }}>
+      {label}
+    </button>
+  );
   return (
     <header className="pub-header">
       <button className="brand" onClick={() => nav('home')} aria-label="ProcessMap home">
-        <Logo />
-        <span>ProcessMap</span>
+        <img className="processmap-wordmark" src={PROCESSMAP_LOGO} alt="ProcessMap home" />
       </button>
-      <nav className={`pub-nav${open ? ' open' : ''}`} aria-label="Main">
+      <nav id="public-navigation" className={`pub-nav${open ? ' open' : ''}`} aria-label="Main">
         <div className="pub-links">
-          <button onClick={() => nav('templates')}>Templates</button>
-          <button onClick={() => nav('plans')}>Free access</button>
-          <button onClick={() => nav('about')}>About</button>
+          {link('Templates', 'templates')}
+          {link('Free access', 'plans')}
+          {link('About', 'about')}
         </div>
         <div className="pub-actions">
-          <button className="btn sm" onClick={() => nav('start')}>
-            Create a process
-          </button>
-          <button className="btn primary sm" onClick={() => nav('map', 'demo-current')}>
-            Explore live demo
+          <button className="btn primary sm" onClick={() => { nav('contact'); setOpen(false); }}>
+            Contact us
           </button>
         </div>
       </nav>
-      <button className="icon-btn menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="icon-btn menu-btn" aria-label={open ? 'Close navigation menu' : 'Open navigation menu'} aria-controls="public-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>
         <I.menu />
       </button>
     </header>
@@ -42,11 +47,10 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="footer-brand-block">
-        <div className="brand static">
-          <Logo size={18} />
-          <span>ProcessMap</span>
-        </div>
-        <p className="muted small">A product by Vision71 Technologies. Prototype for evaluation.</p>
+        <button className="brand static footer-home" onClick={() => nav('home')} aria-label="ProcessMap home">
+          <img className="processmap-wordmark footer-wordmark" src={PROCESSMAP_LOGO} alt="ProcessMap home" />
+        </button>
+        <p className="muted small">A ProcessMap prototype for evaluation.</p>
       </div>
       <div className="footer-navigation">
         <span>Explore</span>
@@ -57,6 +61,10 @@ export function Footer() {
         </nav>
       </div>
       <div className="footer-contact"><span>Have a question?</span><button className="link-btn" onClick={() => nav('contact')}>Talk to Vision71 <I.arrowRight size={14} /></button></div>
+      <div className="footer-bottom">
+        <div className="footer-powered-by"><span>Powered by</span><a className="vision71-logo-link footer-vision71-link" href={VISION71_WEBSITE} target="_blank" rel="noopener noreferrer" aria-label="Visit Vision71 Technologies website"><img src="/vision71-logo-white.png" alt="Vision71 Technologies" /></a></div>
+        <p>© 2026 Vision71 Technologies. All rights reserved.</p>
+      </div>
     </footer>
   );
 }
@@ -73,8 +81,7 @@ export function AppLayout({ view, children, title, actions }: { view: View; chil
     <div className="app-layout">
       <header className="app-header">
         <button className="brand" onClick={() => nav('home')} aria-label="ProcessMap home">
-          <Logo />
-          <span>ProcessMap</span>
+          <img className="processmap-wordmark" src={PROCESSMAP_LOGO} alt="ProcessMap home" />
         </button>
         <nav className="app-nav" aria-label="Workspace">
           {APP_NAV.map(([l, v]) => (
@@ -84,15 +91,16 @@ export function AppLayout({ view, children, title, actions }: { view: View; chil
           ))}
         </nav>
         <div className="app-header-meta">
-          <button className="link-btn sm hide-sm" onClick={() => nav('plans')}>
-            Plans
+          <button className="header-plan-link hide-sm" onClick={() => nav('plans')}>
+            Plans <I.arrowRight size={13} />
           </button>
           <span className="demo-chip" title="No account needed. This is a demonstration workspace.">
+            <span className="demo-chip-dot" aria-hidden="true" />
             Demo workspace
           </span>
         </div>
       </header>
-      <main className="page app-page">
+      <main className="page app-page" data-view={view}>
         {(title || actions) && (
           <div className="page-head">
             {title && <h1>{title}</h1>}
@@ -106,11 +114,11 @@ export function AppLayout({ view, children, title, actions }: { view: View; chil
   );
 }
 
-export function InfoPage({ title, children }: { title: string; children: ReactNode }) {
+export function InfoPage({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <div className="public">
       <PublicHeader />
-      <main className="info-page">
+      <main className={`info-page${className ? ` ${className}` : ''}`}>
         <h1>{title}</h1>
         {children}
       </main>

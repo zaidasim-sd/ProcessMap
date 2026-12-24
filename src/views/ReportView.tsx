@@ -14,7 +14,7 @@ import { analyse, useAnalysis } from '../useAnalysis';
 import { contributionRows } from './AnalysisView';
 
 export const REPORT_CSS = `
-.rep{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#202923;font-size:13px;line-height:1.5}
+.rep{font-family:Montserrat,ui-sans-serif,system-ui,sans-serif;color:#202923;font-size:13px;line-height:1.5}
 .rep .pg{background:#fff;max-width:820px;margin:0 auto 24px;padding:56px 64px;border:1px solid #E3E7E2;box-shadow:0 1px 2px rgba(32,41,35,.04)}
 .rep header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #E3E7E2;padding-bottom:12px;margin-bottom:28px;font-size:11px;color:#77817A}
 .rep h1{font-size:28px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em;font-weight:600}

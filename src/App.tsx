@@ -31,6 +31,19 @@ function ConsentBar() {
   );
 }
 
+function RouteLoading() {
+  return (
+    <main className="route-loading" role="status" aria-label="Loading page">
+      <span className="route-loading-mark" aria-hidden="true" />
+      <strong>Loading ProcessMap</strong>
+      <span className="muted small">Preparing this view…</span>
+      <div className="route-loading-preview" aria-hidden="true">
+        <i /><i /><i />
+      </div>
+    </main>
+  );
+}
+
 export function App() {
   const route = useRoute();
   const process = useStore((s) => (route.id ? s.processes[route.id] : undefined));
@@ -45,7 +58,7 @@ export function App() {
       body = (
         <AppLayout view="processes">
           <Empty title="This process is not in this browser" action={<button className="btn primary" onClick={() => nav('processes')}>Go to My Processes</button>}>
-            Processes are stored only in the browser where they were created. It may have been deleted, or the demonstration may have been reset.
+            Processes are stored only in the browser where they were created. It may have been removed, or this page may be open in a different browser.
           </Empty>
         </AppLayout>
       );
@@ -101,7 +114,7 @@ export function App() {
   }
   return (
     <>
-      <Suspense fallback={<div className="loading">Loading…</div>}>{body}</Suspense>
+      <Suspense fallback={<RouteLoading />}>{body}</Suspense>
       <ConsentBar />
       <Toasts />
     </>

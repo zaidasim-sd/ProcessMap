@@ -30,9 +30,9 @@ export function Landing() {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <div className="hero-headline"><h1>Understand your business. <em>One process at a time.</em></h1><p className="hero-subnote">A clear view of how work happens is the first step toward making it better.</p></div>
+            <div className="hero-headline"><h1><span className="hero-title-line">Understand your business.</span><span className="hero-title-line"><em>One process at a time.</em></span></h1></div>
             <div>
-              <p className="lede">Visualize workflows, uncover bottlenecks and explore better ways of working, without complicated software.</p>
+              <p className="lede">Map workflows. Find bottlenecks. Compare improvements.</p>
               <div className="row gap12 wrap">
                 <button
                   className="btn primary lg"
@@ -136,14 +136,21 @@ export function Landing() {
         </section>
 
         <section className="free-model">
-          <h2>Free to explore</h2>
-          <p>
-            The public demonstration is free and needs no account: map processes, run the analysis, compare alternatives and preview reports. Saved processes with a free account, and additional
-            professional features, are planned. Demonstration work stays in your browser and is never published.
-          </p>
-          <button className="link-btn" onClick={() => nav('plans')}>
-            How free access works <I.arrowRight size={15} />
-          </button>
+          <div className="free-model-copy">
+
+            <h2>Free to explore</h2>
+            <p>
+              Explore and compare processes for free, without an account. Your work stays in your browser and is never published.
+            </p>
+            <button className="btn free-model-link" onClick={() => nav('plans')}>
+              How free access works <I.arrowRight size={15} />
+            </button>
+          </div>
+          <div className="free-model-facts" aria-label="Public demonstration details">
+            <div><span className="free-fact-icon"><I.diagram size={18} /></span><span><strong>Explore the workflow</strong><small>Map, analyse and compare processes.</small></span></div>
+            <div><span className="free-fact-icon"><I.lock size={18} /></span><span><strong>No account required</strong><small>Your work stays in this browser.</small></span></div>
+            <div><span className="free-fact-icon"><I.check size={18} /></span><span><strong>Never published</strong><small>Demonstration work stays private.</small></span></div>
+          </div>
         </section>
       </main>
       <Footer />

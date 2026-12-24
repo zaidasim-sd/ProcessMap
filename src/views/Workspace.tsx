@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '../analytics';
 import { Diagram } from '../components/Diagram';
 import { ExportModal } from '../components/ExportModal';
@@ -30,6 +30,67 @@ export function applyTemplate(t: TemplateInfo) {
   nav('map', p.id);
 }
 
+function SortMenu({ value, onChange }: { value: 'recent' | 'name'; onChange: (value: 'recent' | 'name') => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const selected = value === 'recent' ? 'Recently edited' : 'Name A–Z';
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  return (
+    <div className="process-sort" ref={root}>
+      <span className="sort-caption" id="process-sort-label">Sort by</span>
+      <div className="sort-picker">
+        <button
+          ref={trigger}
+          type="button"
+          className="sort-trigger"
+          aria-labelledby="process-sort-label process-sort-value"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+          onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); } }}
+        >
+          <span id="process-sort-value">{selected}</span>
+          <I.chevronDown size={15} />
+        </button>
+        {open && <div className="sort-menu" role="menu" aria-labelledby="process-sort-label">
+          {([['recent', 'Recently edited'], ['name', 'Name A–Z']] as const).map(([option, label]) => (
+            <button
+              key={option}
+              type="button"
+              role="menuitemradio"
+              aria-checked={value === option}
+              className={value === option ? 'selected' : ''}
+              onClick={() => { onChange(option); setOpen(false); trigger.current?.focus(); }}
+            >
+              <span>{label}</span>{value === option && <I.check size={15} />}
+            </button>
+          ))}
+        </div>}
+      </div>
+    </div>
+  );
+}
+
 export function StartView() {
   const tpl = TEMPLATES.find((t) => t.id === 'purchase')!;
   const preview = useMemo(() => tpl.build!(), [tpl]);
@@ -58,10 +119,12 @@ export function StartView() {
       <main className="start-page">
         <h1>How would you like to begin?</h1>
         <p className="muted">Nothing to install and no registration. You can change direction at any time.</p>
-        <section className="card" style={{ marginBottom: 20, padding: 20 }}>
+        <section className="card ai-start-card">
           <h2 style={{ marginTop: 0 }}>Describe a process in plain words</h2>
           <p className="muted">Write how the work flows from start to finish. AI will build an editable process map.</p>
           <textarea
+            aria-label="Describe how the process works"
+            aria-describedby={aiError ? 'ai-start-error' : undefined}
             rows={3}
             style={{ width: '100%', marginBottom: 10 }}
             value={aiText}
@@ -73,7 +136,16 @@ export function StartView() {
               {aiBusy ? 'Generating map…' : 'Generate interactive map'}
             </button>
           </div>
-          {aiError && <p className="notice amber" role="alert" style={{ marginTop: 10 }}>{aiError}</p>}
+          {aiBusy && <div className="process-generation-status" role="status" aria-live="polite">
+            <div className="process-loader" aria-hidden="true">
+              <span /><i /><span /><i /><span />
+            </div>
+            <div>
+              <strong>Building your process map</strong>
+              <p>Organising the steps and decisions from your description. This can take a few moments.</p>
+            </div>
+          </div>}
+          {aiError && <p id="ai-start-error" className="notice amber" role="alert">{aiError}</p>}
         </section>
         <div className="start-grid">
           <button className="start-card" onClick={() => nav('map', createBlank())}>
@@ -112,24 +184,29 @@ export function StartView() {
 
 export function TemplatesView() {
   const [cat, setCat] = useState('All');
+  const [page, setPage] = useState(1);
   const ready = TEMPLATES.filter((t) => t.build);
   const planned = TEMPLATES.filter((t) => t.planned);
   const cats = ['All', ...new Set(ready.map((t) => t.category))];
   const previews = useMemo(() => new Map(ready.map((t) => [t.id, t.build!()])), []); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = ready.filter((t) => cat === 'All' || t.category === cat);
+  const pageSize = 6;
+  const pageCount = Math.max(1, Math.ceil(shown.length / pageSize));
+  const visiblePage = Math.min(page, pageCount);
+  const visibleTemplates = shown.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
   const shownPlanned = planned.filter((t) => cat === 'All' || t.category === cat);
   return (
     <AppLayout view="templates" title="Templates">
       <p className="muted lead-in">Every template uses a fictional organisation and fictional assumptions. Use one as a starting point, then change anything.</p>
       <div className="chip-row" role="group" aria-label="Filter by category">
         {cats.map((c) => (
-          <button key={c} className={`chip${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
+          <button key={c} className={`chip${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => { setCat(c); setPage(1); }}>
             {c}
           </button>
         ))}
       </div>
       <div className="tpl-grid">
-        {shown.map((t) => {
+        {visibleTemplates.map((t) => {
           const p = previews.get(t.id)!;
           return (
             <article key={t.id} className="tpl-card">
@@ -152,6 +229,14 @@ export function TemplatesView() {
           );
         })}
       </div>
+      {pageCount > 1 && <nav className="pagination template-pagination" aria-label="Template pages">
+        <span className="muted small">Showing {(visiblePage - 1) * pageSize + 1}–{Math.min(visiblePage * pageSize, shown.length)} of {shown.length} templates</span>
+        <div className="row gap8">
+          <button className="btn sm" disabled={visiblePage === 1} onClick={() => setPage((n) => Math.max(1, n - 1))}>Previous</button>
+          <span className="pagination-current" aria-live="polite">Page {visiblePage} of {pageCount}</span>
+          <button className="btn sm" disabled={visiblePage === pageCount} onClick={() => setPage((n) => Math.min(pageCount, n + 1))}>Next</button>
+        </div>
+      </nav>}
       {shownPlanned.length > 0 && (
         <section className="planned">
           <h2>Planned templates</h2>
@@ -268,20 +353,33 @@ export function ProcessesView() {
   const procs = useStore((s) => s.processes);
   const [exp, setExp] = useState<Process | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'recent' | 'name'>('recent');
+  const [page, setPage] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null);
-  const list = Object.values(procs).sort((a, b) => b.updatedAt - a.updatedAt);
+  const list = Object.values(procs).sort((a, b) => sort === 'recent' ? b.updatedAt - a.updatedAt : a.name.localeCompare(b.name));
   const active = list.filter((p) => !p.archived);
   const archived = list.filter((p) => p.archived);
+  const query = search.trim().toLocaleLowerCase();
+  const filtered = active.filter((p) => !query || `${p.name} ${p.category ?? ''} ${p.variant}`.toLocaleLowerCase().includes(query));
+  const recent = filtered.slice(0, 3);
+  const rest = filtered.slice(3);
+  const pageSize = 9;
+  const pageCount = Math.max(1, Math.ceil(rest.length / pageSize));
+  const visiblePage = Math.min(page, pageCount);
+  const pageItems = rest.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
   return (
     <AppLayout
       view="processes"
       title="My Processes"
       actions={
         <>
-          <button className="btn ghost" onClick={() => fileRef.current?.click()}>
+          <button className="btn" onClick={() => fileRef.current?.click()}>
+            <I.doc size={15} />
             Import JSON
           </button>
-          <button className="btn ghost" onClick={() => nav('templates')}>
+          <button className="btn" onClick={() => nav('templates')}>
+            <I.diagram size={15} />
             Templates
           </button>
           <button className="btn primary" onClick={() => nav('map', createBlank())}>
@@ -309,6 +407,16 @@ export function ProcessesView() {
         }}
       />
       <p className="muted lead-in">Processes in this demonstration workspace are saved in this browser only. They are private and never published.</p>
+      {active.length > 0 && (
+        <div className="process-toolbar">
+          <label className="process-search">
+            <I.search size={16} />
+            <input aria-label="Search processes" placeholder="Search processes" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+          </label>
+          <SortMenu value={sort} onChange={(next) => { setSort(next); setPage(1); }} />
+          <span className="muted small process-count" aria-live="polite">{filtered.length} {filtered.length === 1 ? 'process' : 'processes'}</span>
+        </div>
+      )}
       {active.length === 0 ? (
         <Empty title="No saved processes" action={<div className="row gap8"><button className="btn primary" onClick={() => nav('map', createBlank())}>Start with a blank canvas</button><button className="btn" onClick={() => nav('templates')}>Explore templates</button></div>}>
           Start with a blank canvas or explore a ready-made business template.
@@ -316,19 +424,28 @@ export function ProcessesView() {
       ) : (
         <>
           <h2 className="sec-title">Recently edited</h2>
-          <div className="proc-grid">
-            {active.slice(0, 3).map((p) => (
+          {recent.length > 0 && <div className="proc-grid">
+            {recent.map((p) => (
               <ProcCard key={p.id} p={p} onExport={setExp} />
             ))}
-          </div>
-          {active.length > 3 && (
+          </div>}
+          {filtered.length === 0 ? <Empty title="No matching processes">Try a different name or clear your search.</Empty> : null}
+          {rest.length > 0 && (
             <>
-              <h2 className="sec-title">All saved processes</h2>
+              <h2 className="sec-title">All saved processes <span className="section-count">{rest.length}</span></h2>
               <div className="proc-grid">
-                {active.slice(3).map((p) => (
+                {pageItems.map((p) => (
                   <ProcCard key={p.id} p={p} onExport={setExp} />
                 ))}
               </div>
+              {pageCount > 1 && <nav className="pagination" aria-label="Process pages">
+                <span className="muted small">Showing {(visiblePage - 1) * pageSize + 1}–{Math.min(visiblePage * pageSize, rest.length)} of {rest.length}</span>
+                <div className="row gap8">
+                  <button className="btn sm" disabled={visiblePage === 1} onClick={() => setPage((n) => Math.max(1, n - 1))}>Previous</button>
+                  <span className="pagination-current" aria-live="polite">Page {visiblePage} of {pageCount}</span>
+                  <button className="btn sm" disabled={visiblePage === pageCount} onClick={() => setPage((n) => Math.min(pageCount, n + 1))}>Next</button>
+                </div>
+              </nav>}
             </>
           )}
         </>
@@ -413,7 +530,7 @@ export function SettingsView() {
         </section>
         <section className="card">
           <h2>Data in this browser</h2>
-          <p className="muted">Reset restores the demonstration processes and removes everything you created here.</p>
+          <p className="muted">Reset restores the original demonstration processes. Processes you created are kept in this browser.</p>
           <button className="btn ghost sm danger" onClick={() => setConfirm(true)}>
             Reset demonstration
           </button>
@@ -441,7 +558,7 @@ export function SettingsView() {
             </>
           }
         >
-          <p>All processes created or changed in this browser will be removed. This cannot be undone.</p>
+          <p>The original demonstration processes will be restored. Your processes will be kept; changes made to the demonstration processes will be replaced.</p>
         </Modal>
       )}
     </AppLayout>

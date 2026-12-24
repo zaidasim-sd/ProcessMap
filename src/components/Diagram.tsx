@@ -222,7 +222,7 @@ export function diagramSVG(p0: Process, o: DiagramOpts = {}): { svg: string; w: 
   const vbY = minY - pad;
   const w = maxX - minX + pad * 2 + 40;
   const h = maxY - minY + pad * 2 + 40;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${w} ${h}" width="${w}" height="${h}" font-family="Inter, ui-sans-serif, system-ui, sans-serif"><defs><marker id="pm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9AA39C"/></marker></defs><rect x="${vbX}" y="${vbY}" width="${w}" height="${h}" fill="#F8F9F6"/>${parts.join('')}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${w} ${h}" width="${w}" height="${h}" font-family="Montserrat, ui-sans-serif, system-ui, sans-serif"><defs><marker id="pm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9AA39C"/></marker></defs><rect x="${vbX}" y="${vbY}" width="${w}" height="${h}" fill="#F8F9F6"/>${parts.join('')}</svg>`;
   return { svg, w, h };
 }
 

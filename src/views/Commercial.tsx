@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { track } from '../analytics';
+import { Diagram } from '../components/Diagram';
 import { I } from '../components/Icons';
 import { Footer, InfoPage, PublicHeader } from '../components/Site';
 import { SelectField, TextField, toast } from '../components/ui';
+import { purchaseCurrent } from '../data/templates';
 import type { Process } from '../engine/types';
 import { fmtMoney } from '../engine/units';
 import { nav } from '../router';
@@ -178,7 +180,7 @@ export function EnquiryView({ processId }: { processId?: string }) {
     <InfoPage title="Let’s talk about your process">
       <div className="contact-layout">
       <aside className="contact-aside">
-        <span className="eyebrow">VISION71 TECHNOLOGIES</span>
+        <a className="vision71-logo-link contact-vision71-link" href="https://vision71tech.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Vision71 Technologies website"><img className="contact-vision71-logo" src="/vision71-logo-white.png" alt="Vision71 Technologies" /></a>
         <h2>Make your next workflow clearer.</h2>
         <p>Tell us what you’re working on. We can discuss process improvement, custom software, integration and automation.</p>
         <div className="contact-details">
@@ -284,13 +286,34 @@ export function EnquiryView({ processId }: { processId?: string }) {
 }
 
 export function AboutView() {
+  const example = useMemo(() => purchaseCurrent(), []);
   return (
-    <InfoPage title="About ProcessMap">
-      <p className="lede">ProcessMap helps people see how their business actually operates: who does what, where time and money go, and what an improvement would change.</p>
-      <p>It is a product initiative by Vision71 Technologies, a custom software engineering company specialising in business applications, operational systems, workflow automation and data visualisation.</p>
-      <p>ProcessMap models processes. It does not execute them, process purchase orders, approve invoices or connect to live systems.</p>
-      <p>The application is proprietary software owned by Vision71 Technologies. It is freely accessible, but it is not an open-source project.</p>
-      <p className="muted">This is a prototype for evaluation. Features, names and access arrangements may change.</p>
+    <InfoPage title="About ProcessMap" className="about-info">
+      <div className="about-layout">
+        <div className="about-copy">
+          <p className="lede">ProcessMap helps people see how their business actually operates: who does what, where time and money go, and what an improvement would change.</p>
+          <div className="about-detail-list">
+            <section className="about-detail">
+              <span className="about-detail-icon"><I.diagram size={17} /></span>
+              <div><h2>By Vision71 Technologies</h2><p>It is a product initiative by Vision71 Technologies, a custom software engineering company specialising in business applications, operational systems, workflow automation and data visualisation.</p></div>
+            </section>
+            <section className="about-detail">
+              <span className="about-detail-icon"><I.step size={17} /></span>
+              <div><h2>Models processes</h2><p>ProcessMap models processes. It does not execute them, process purchase orders, approve invoices or connect to live systems.</p></div>
+            </section>
+            <section className="about-detail">
+              <span className="about-detail-icon"><I.lock size={17} /></span>
+              <div><h2>Proprietary software</h2><p>The application is proprietary software owned by Vision71 Technologies. It is freely accessible, but it is not an open-source project.</p></div>
+            </section>
+          </div>
+          <p className="about-prototype-note"><I.info size={15} /> This is a prototype for evaluation. Features, names and access arrangements may change.</p>
+        </div>
+        <aside className="about-visual-card" aria-label="ProcessMap diagram example">
+          <div className="about-visual-heading"><span><I.diagram size={16} /> A process in view</span><span className="about-demo-tag">Demonstration</span></div>
+          <Diagram process={example} className="about-diagram" opts={{ showMeta: false, compact: 5 }} label="Fictional purchase process diagram preview" />
+          <div className="about-visual-caption"><strong>Purchase Request to Purchase Order</strong><span>Fictional example process</span></div>
+        </aside>
+      </div>
     </InfoPage>
   );
 }
@@ -313,7 +336,8 @@ export function PrivacyView() {
       </ul>
       <h2>Fonts and external resources</h2>
       <ul>
-        <li>This site loads the Inter typeface from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). Your browser sends standard request information (such as your IP address) to Google when fetching these font files.</li>
+        <li>This site loads the Montserrat typeface from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). Your browser sends standard request information (such as your IP address) to Google when fetching these font files.</li>
+        <li>The Contact page embeds an OpenStreetMap map centered on Karachi. When the map loads, OpenStreetMap may receive standard request information such as your IP address.</li>
         <li>No advertising trackers, cross-site cookies or third-party analytics scripts are loaded.</li>
       </ul>
       <h2>Please use fictional data</h2>
@@ -353,6 +377,20 @@ export function ContactView() {
         </section>
         <section className="contact-cta-card"><span className="eyebrow">HOW CAN WE HELP?</span><h2>Tell us what you have in mind.</h2><p>From a product question to a custom workflow, send a few details and our team can point you in the right direction.</p><button className="btn primary" onClick={() => nav('enquiry')}>Send an enquiry <I.arrowRight size={16} /></button></section>
       </div>
+      <section className="contact-map-section" aria-labelledby="contact-map-title">
+        <div className="contact-map-heading">
+          <div><span className="eyebrow">OUR LOCATION</span><h2 id="contact-map-title">Sindhi Muslim Cooperative Housing Society, Block A</h2><p>Karachi, Pakistan</p></div>
+          <a className="btn contact-map-link" href="https://www.openstreetmap.org/?mlat=24.8624&amp;mlon=67.05426#map=16/24.8624/67.05426" target="_blank" rel="noopener noreferrer">Open map <I.arrowRight size={14} /></a>
+        </div>
+        <div className="contact-map-frame">
+          <iframe
+            title="Map showing Karachi, Pakistan"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=67.0420%2C24.8510%2C67.0670%2C24.8740&amp;layer=mapnik&amp;marker=24.8624%2C67.05426"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
+        </div>
+      </section>
     </InfoPage>
   );
 }

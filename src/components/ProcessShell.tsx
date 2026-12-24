@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Process } from '../engine/types';
 import { nav, type View } from '../router';
 import { canRedo, canUndo, redo, resetDemo, undo, updateProcess, useStore, lastSaved, storageOk, getState } from '../store';
-import { I, Logo } from './Icons';
+import { I } from './Icons';
 import { ExportModal } from './ExportModal';
 import { ShareModal } from './ShareModal';
 import { Modal } from './ui';
@@ -73,7 +73,7 @@ export function DemoBanner() {
             </>
           }
         >
-          <p>This restores the original demonstration processes and removes every process you created or changed in this browser. It cannot be undone.</p>
+          <p>The original demonstration processes will be restored. Your processes will be kept; changes made to the demonstration processes will be replaced.</p>
         </Modal>
       )}
     </div>
@@ -107,8 +107,8 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
     <div className="shell">
       <header className="topbar">
         <div className="tb-left">
-          <button className="logo-btn" onClick={() => nav('processes')} aria-label="My processes">
-            <Logo />
+          <button className="logo-btn process-shell-home" onClick={() => nav('home')} aria-label="ProcessMap home">
+            <img className="processmap-wordmark" src="/processmap-flowchart-logo.png" alt="ProcessMap home" />
           </button>
           <span className="ws-name">{ws}</span>
           <span className="sep">/</span>

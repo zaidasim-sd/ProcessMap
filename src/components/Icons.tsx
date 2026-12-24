@@ -19,6 +19,7 @@ const mk = (d: React.ReactNode) => ({ size, ...p }: P) => (
 );
 
 export const I = {
+  search: mk(<><circle cx="10.8" cy="10.8" r="6.4" /><path d="m16 16 4.5 4.5" /></>),
   select: mk(<path d="M5 3l14 8-6 1.6L10 19 5 3z" />),
   step: mk(<rect x="3.5" y="6.5" width="17" height="11" rx="2" />),
   decision: mk(<path d="M12 3l9 9-9 9-9-9 9-9z" />),
@@ -169,11 +170,12 @@ export const I = {
 
 export function Logo({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="1" y="1" width="22" height="22" rx="5" fill="#294C3D" />
-      <rect x="5" y="9.5" width="5" height="5" rx="1.2" fill="#E7EFE8" />
-      <path d="M10 12h4" stroke="#E7EFE8" strokeWidth="1.6" />
-      <path d="M17 8.5l3.5 3.5-3.5 3.5-3.5-3.5z" fill="#E7EFE8" />
+    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="26" height="26" rx="8" fill="#28513F" />
+      <path d="M7 14h5m0 0V8.5M12 14v5.5M12 8.5h8M12 19.5h8" fill="none" stroke="#E8F1E9" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="7" cy="14" r="2.1" fill="#E8F1E9" />
+      <circle cx="20" cy="8.5" r="2.1" fill="#E8F1E9" />
+      <circle cx="20" cy="19.5" r="2.1" fill="#E8F1E9" />
     </svg>
   );
 }
