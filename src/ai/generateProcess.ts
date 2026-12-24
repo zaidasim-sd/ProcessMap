@@ -172,7 +172,7 @@ export async function generateProcessFromWords(description: string): Promise<Pro
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(typeof data.error === 'string' ? data.error : `Request failed (${res.status}).`);
+    throw new Error(typeof data.error === 'string' ? data.error : "We couldn't reach the AI service right now. Please try again in a moment.");
   }
 
   const validated = validateGeneratedPayload(data);

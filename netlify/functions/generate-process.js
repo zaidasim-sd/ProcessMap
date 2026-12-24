@@ -121,7 +121,7 @@ exports.handler = async function (event) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return json(503, { error: 'AI service is not configured on the server.' });
+    return json(503, { error: 'The AI map generator is temporarily unavailable. Please try again later or start from a template.' });
   }
 
   const ip = getClientIp(event);
@@ -195,8 +195,10 @@ exports.handler = async function (event) {
     );
 
     if (!response.ok) {
-      const errText = await response.text().catch(() => '');
-      return json(502, { error: `AI provider error (${response.status}).`, detail: errText.slice(0, 200) });
+      if (response.status === 429) {
+        return json(429, { error: 'The AI service is currently busy due to high demand. Please wait a moment and try again, or start from a template.' });
+      }
+      return json(503, { error: 'The AI service is temporarily unavailable. Please try again in a few moments, or start from a blank canvas or template.' });
     }
 
     const data = await response.json();
@@ -204,8 +206,8 @@ exports.handler = async function (event) {
     const parsed = JSON.parse(text);
     const validated = validateAndSanitize(parsed);
     return json(200, validated);
-  } catch (err) {
-    return json(500, { error: err instanceof Error ? err.message : 'Failed to generate process map.' });
+  } catch {
+    return json(500, { error: "We couldn't generate a process map from that description right now. Please try again or simplify your description." });
   }
 };
 
