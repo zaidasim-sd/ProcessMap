@@ -880,9 +880,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .plan > .muted.small { display: inline-flex; align-self: flex-start; padding: 4px 9px; border-radius: 999px; background: #f0f3ef; }
 .plan h2 { margin-top: 10px; font-size: 19px; }
 .plan .btn { margin-top: 8px; white-space: normal; min-height: 38px; height: auto; padding-block: 8px; }
-.start-page { max-width: 1180px; padding: 20px 24px 28px; }
+.start-page { max-width: 1280px; padding: 20px 24px 28px; }
 .start-page > h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; margin-bottom: 4px; }
-.start-page > .muted { margin-bottom: 14px; font-size: 14px; }
+.start-page > .muted { margin-bottom: 16px; font-size: 14px; }
+.start-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr); gap: 18px; align-items: stretch; }
+.start-layout .ai-start-card { margin: 0; display: flex; flex-direction: column; }
+.start-layout .ai-start-card textarea { flex: 1; min-height: 110px; }
+.start-grid { display: flex; flex-direction: column; gap: 12px; margin-top: 0; }
+.start-card { flex: 1; display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; row-gap: 2px; align-content: center; padding: 10px 14px 10px 10px; }
+.start-card .start-visual { grid-row: 1 / 3; height: 82px; width: 112px; border: 1px solid var(--line); border-radius: 8px; }
+.start-card .start-visual.blank span { width: 56px; height: 26px; }
+.start-card .start-visual.tpls { gap: 4px; }
+.start-card .start-visual.tpls span { width: 22px; height: 34px; }
+.start-card strong { padding: 4px 0 0; align-self: end; font-size: 14px; }
+.start-card .muted { padding: 0; align-self: start; font-size: 12.5px; line-height: 1.35; }
+@media (max-width: 900px) {
+  .start-layout { grid-template-columns: 1fr; }
+}
 .ai-start-card { position: relative; overflow: hidden; padding: clamp(20px, 3vw, 30px) !important; margin-bottom: 20px !important; box-shadow: var(--shadow); }
 .ai-start-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
 .ai-start-card h2 { font-size: 18px; margin-bottom: 6px; }

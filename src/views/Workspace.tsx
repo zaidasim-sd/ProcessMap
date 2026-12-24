@@ -120,9 +120,10 @@ export function StartView() {
       <main className="start-page">
         <h1>How would you like to begin?</h1>
         <p className="muted">Nothing to install and no registration. You can change direction at any time.</p>
+        <div className="start-layout">
         <section className="card ai-start-card">
-          <h2 style={{ marginTop: 0 }}>Describe a process in plain words</h2>
-          <p className="muted">Describe the steps in everyday words. Review the editable map before using it.</p>
+          <h2 style={{ marginTop: 0 }}>Describe your process</h2>
+          <p className="muted">Write the steps in plain words to generate an editable map.</p>
           <textarea
             aria-label="Describe how the process works"
             aria-describedby={aiError ? 'ai-start-error' : 'ai-start-privacy'}
@@ -130,13 +131,12 @@ export function StartView() {
             style={{ width: '100%', marginBottom: 10 }}
             value={aiText}
             onChange={(e) => setAiText(e.target.value)}
-            placeholder="For example: A customer submits an order, finance checks payment, if approved warehouse packs and ships, otherwise support notifies the customer."
+            placeholder="e.g. Customer submits an order, finance checks payment, approved orders ship."
           />
           <div className="notice ai-privacy-notice" id="ai-start-privacy">
-            <strong>Before you generate</strong>
-            <span>Your description will be sent securely to Vision71’s AI service to prepare a process map. Do not include confidential or personal information. AI suggestions and any times should be reviewed; unspecified values remain unknown.</span>
+            <span>Sent to Vision71’s AI service. Do not include confidential data.</span>
           </div>
-          <label className="ai-consent"><input type="checkbox" checked={aiConsent} onChange={(e) => setAiConsent(e.target.checked)} /><span>I understand my description will be sent to the AI service.</span></label>
+          <label className="ai-consent"><input type="checkbox" checked={aiConsent} onChange={(e) => setAiConsent(e.target.checked)} /><span>I understand my text will be sent to the AI service.</span></label>
           <div className="row gap8" style={{ alignItems: 'center' }}>
             <button className="btn primary" disabled={aiBusy || !aiText.trim() || !aiConsent} onClick={() => void handleGenerateFromWords()}>
               {aiBusy ? 'Generating map…' : 'Generate interactive map'}
@@ -181,6 +181,7 @@ export function StartView() {
             <strong>Explore an interactive example</strong>
             <span className="muted">A purchasing process with a proposed improvement, ready to analyse.</span>
           </button>
+        </div>
         </div>
       </main>
       <Footer />
