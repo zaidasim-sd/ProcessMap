@@ -27,11 +27,34 @@ export function AiEditPanel({ process, proposal, onPropose, onAccept, onDiscard,
   const afterProcess = proposal || process;
   const after = useAnalysis(afterProcess)!;
 
+  function friendlyError(err: unknown): string {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('did not return a change')) return msg;
+    if (/50[234]|temporarily|busy|unavailable|overload/i.test(msg)) {
+      return 'The AI service is temporarily busy. Please try again in a moment.';
+    }
+    if (/fetch|network|timeout/i.test(msg)) {
+      return 'Could not reach the AI service. Please check your connection and try again.';
+    }
+    return 'We could not prepare this suggestion right now. Please try again in a moment.';
+  }
+
   async function submit() {
     if (!consent || !instruction.trim() || busy || proposal) return;
     setBusy(true); setError('');
     try {
-      const result = await proposeProcessEdit(process, instruction.trim());
+      let result;
+      try {
+        result = await proposeProcessEdit(process, instruction.trim());
+      } catch (firstErr) {
+        const msg = firstErr instanceof Error ? firstErr.message : '';
+        if (/50[234]|temporarily|busy|unavailable|overload/i.test(msg)) {
+          await new Promise((r) => setTimeout(r, 800));
+          result = await proposeProcessEdit(process, instruction.trim());
+        } else {
+          throw firstErr;
+        }
+      }
       const draft = buildEditedProcess(process, result, instruction.trim());
       if (JSON.stringify({ name: draft.name, nodes: draft.nodes, edges: draft.edges }) === JSON.stringify({ name: process.name, nodes: process.nodes, edges: process.edges })) {
         throw new Error('The AI did not return a change to review. Your saved process is unchanged. Please try a more specific instruction.');
@@ -40,7 +63,7 @@ export function AiEditPanel({ process, proposal, onPropose, onAccept, onDiscard,
       setSummary(short);
       onPropose(draft, short);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not suggest this map change.');
+      setError(friendlyError(err));
     } finally { setBusy(false); }
   }
 
