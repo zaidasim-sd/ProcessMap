@@ -108,7 +108,7 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
       <header className="topbar">
         <div className="tb-left">
           <button className="logo-btn process-shell-home" onClick={() => nav('home')} aria-label="ProcessMap home">
-            <img className="processmap-wordmark" src="/processmap-flowchart-logo.png" alt="ProcessMap home" />
+            <img className="processmap-wordmark" src="/Forest Green ProcessMap Logo.png" alt="ProcessMap home" />
           </button>
           <span className="ws-name">{ws}</span>
           <span className="sep">/</span>

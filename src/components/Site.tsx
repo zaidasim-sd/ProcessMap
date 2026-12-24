@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { nav, useRoute, type View } from '../router';
 import { I } from './Icons';
 
-const PROCESSMAP_LOGO = '/processmap-flowchart-logo.png';
+const PROCESSMAP_LOGO = '/Forest Green ProcessMap Logo.png';
 const NAVBAR_LOGO = '/Forest Green ProcessMap Logo.png';
 const FOOTER_LOGO = '/ProcessMap Flowchart Logo (2).png';
 const VISION71_WEBSITE = 'https://vision71tech.com/';
