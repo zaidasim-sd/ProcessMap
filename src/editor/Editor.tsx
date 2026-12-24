@@ -556,7 +556,7 @@ function Editor({ p: savedProcess, initialProposal }: { p: Process; initialPropo
           {a.findings.length > 0 && <span className="count">{a.findings.length}</span>}
         </button>
         <button role="tab" aria-selected={panel.tab === 'assistant'} className={`ai-tab${panel.tab === 'assistant' ? ' on' : ''}`} onClick={() => setPanel({ open: true, tab: 'assistant' })}>
-          <span aria-hidden="true">✦</span> Describe edit
+          Describe edit
         </button>
         <button className="icon-btn sm" aria-label="Close panel" onClick={() => setPanel((s) => ({ ...s, open: false }))}>
           <I.close size={16} />
@@ -641,14 +641,14 @@ function Editor({ p: savedProcess, initialProposal }: { p: Process; initialPropo
               </button>
             );
           })()}
-          <button className="btn primary sm ai-open-button ai-open-mobile" onClick={() => setPanel({ open: true, tab: 'assistant' })}><svg className="ai-edit-button-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" fill="currentColor"/><path d="m15.7 2 .6 1.7L18 4.3l-1.7.6-.6 1.6-.6-1.6-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor"/></svg> Describe an edit</button>
+          <button className="btn primary sm ai-open-button ai-open-mobile" onClick={() => setPanel({ open: true, tab: 'assistant' })}><svg className="ai-edit-button-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" fill="currentColor" /><path d="m15.7 2 .6 1.7L18 4.3l-1.7.6-.6 1.6-.6-1.6-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor" /></svg> Describe an edit</button>
           {!panel.open && (
             <button className="btn ghost sm panel-open" onClick={() => setPanel({ open: true, tab: 'analysis' })}>
               <I.panel size={15} /> Analysis{a.findings.length ? ` · ${a.findings.length}` : ''}
             </button>
           )}
         </div>
-        <button className="btn primary ai-open-button ai-open-desktop" onClick={() => setPanel({ open: true, tab: 'assistant' })}><svg className="ai-edit-button-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" fill="currentColor"/><path d="m15.7 2 .6 1.7L18 4.3l-1.7.6-.6 1.6-.6-1.6-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor"/></svg> Describe an edit</button>
+        <button className="btn primary ai-open-button ai-open-desktop" onClick={() => setPanel({ open: true, tab: 'assistant' })}><svg className="ai-edit-button-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" fill="currentColor" /><path d="m15.7 2 .6 1.7L18 4.3l-1.7.6-.6 1.6-.6-1.6-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor" /></svg> Describe an edit</button>
         {tool === 'connect' && (
           <div className="mode-hint" role="status">
             <span className="mode-hint-text">{connectFrom ? `From “${p.nodes.find((n) => n.id === connectFrom)?.label}”: now click the step it leads to.` : 'Click the first step, then the step it leads to.'}</span>

@@ -1213,6 +1213,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .pn.decision.ai-suggested .diamond { border-color: #23805b; box-shadow: 0 0 0 2px rgba(35,128,91,.18); }
 .ai-node-tag { flex: none; margin: 0 0 0 2px; padding: 2px 5px; border-radius: 5px; background: #e5f2e9; color: #286242; font-size: 9px; font-weight: 650; white-space: nowrap; }
 .rpanel-tabs [role='tab']:disabled { opacity: .45; cursor: not-allowed; }
+.rpanel-tabs { gap: 7px; padding-left: 14px; padding-right: 10px; }
+.rpanel-tabs [role='tab'] { gap: 8px; padding-left: 9px; padding-right: 9px; }
+.rpanel-tabs .ai-tab { gap: 10px; padding-left: 11px; padding-right: 11px; }
+.rpanel-tabs .count { flex: none; min-width: 1.35em; line-height: 1.45; text-align: center; }
+.rpanel-tabs .ai-edit-button-icon { width: 15px; height: 15px; }
 .ai-review-panel .rpanel-tabs { background: #f5f8f4; }
 .ai-review-panel .ai-tab { color: var(--accent); }
 .mobile-action-label { display: none; }
@@ -1228,13 +1233,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 760px) {
   .canvas-top .ai-open-mobile { display: inline-flex; }
   .canvas-wrap > .ai-open-desktop { display: none; }
-  .rpanel-tabs { gap: 2px; padding-left: 8px; }
-  .rpanel-tabs [role='tab'] { padding: 8px 6px 10px; font-size: 11.5px; }
+  .rpanel-tabs { gap: 5px; padding-left: 10px; padding-right: 8px; }
+  .rpanel-tabs [role='tab'] { padding: 8px 7px 10px; font-size: 11.5px; gap: 7px; }
+  .rpanel-tabs .ai-tab { gap: 8px; padding-left: 9px; padding-right: 9px; }
   .rpanel-tabs .icon-btn { margin-left: auto; }
   .ai-open-button { padding-inline: 8px; font-size: 11px; }
   .ai-draft-banner { top: 8px; align-items: flex-start; font-size: 11px; }
   .ai-edit-panel { padding: 14px; }
   .ai-proposal-actions { position: sticky; bottom: 0; padding: 10px 0 3px; background: var(--surface); }
+}
+@media (max-width: 380px) {
+  .rpanel-tabs { gap: 3px; padding-left: 8px; padding-right: 6px; }
+  .rpanel-tabs [role='tab'] { padding-left: 5px; padding-right: 5px; font-size: 10.75px; gap: 5px; }
+  .rpanel-tabs .ai-tab { gap: 7px; }
+  .rpanel-tabs .count { font-size: 10px; padding: 0 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .ai-button-spinner { animation: none; } }
 
