@@ -3,6 +3,8 @@ import { nav, useRoute, type View } from '../router';
 import { I } from './Icons';
 
 const PROCESSMAP_LOGO = '/processmap-flowchart-logo.png';
+const NAVBAR_LOGO = '/Forest Green ProcessMap Logo.png';
+const FOOTER_LOGO = '/ProcessMap Flowchart Logo (2).png';
 const VISION71_WEBSITE = 'https://vision71tech.com/';
 
 export function PublicHeader() {
@@ -16,7 +18,7 @@ export function PublicHeader() {
   return (
     <header className="pub-header">
       <button className="brand" onClick={() => nav('home')} aria-label="ProcessMap home">
-        <img className="processmap-wordmark" src={PROCESSMAP_LOGO} alt="ProcessMap home" />
+        <img className="processmap-wordmark" src={NAVBAR_LOGO} alt="ProcessMap home" />
       </button>
       <nav id="public-navigation" className={`pub-nav${open ? ' open' : ''}`} aria-label="Main">
         <div className="pub-links">
@@ -48,7 +50,8 @@ export function Footer() {
     <footer className="site-footer">
       <div className="footer-brand-block">
         <button className="brand static footer-home" onClick={() => nav('home')} aria-label="ProcessMap home">
-          <img className="processmap-wordmark footer-wordmark" src={PROCESSMAP_LOGO} alt="ProcessMap home" />
+
+          <img className="processmap-wordmark footer-wordmark" src={FOOTER_LOGO} alt="ProcessMap home" />
         </button>
         <p className="muted small">A ProcessMap prototype for evaluation.</p>
       </div>
@@ -82,6 +85,7 @@ export function AppLayout({ view, children, title, actions }: { view: View; chil
       <header className="app-header">
         <button className="brand" onClick={() => nav('home')} aria-label="ProcessMap home">
           <img className="processmap-wordmark" src={PROCESSMAP_LOGO} alt="ProcessMap home" />
+
         </button>
         <nav className="app-nav" aria-label="Workspace">
           {APP_NAV.map(([l, v]) => (
