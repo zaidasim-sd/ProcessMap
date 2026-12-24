@@ -13,6 +13,7 @@ export interface PNData {
   flagged: boolean;
   highlight: boolean;
   dim: boolean;
+  aiSuggested?: boolean;
   [k: string]: unknown;
 }
 
@@ -35,7 +36,7 @@ const TYPE_ICON: Partial<Record<NodeType, (p: { size?: number }) => JSX.Element>
 };
 
 function cls(d: PNData, selected: boolean, extra = '') {
-  return `pn ${extra} t-${d.node.type}${selected ? ' sel' : ''}${d.highlight ? ' hl' : ''}${d.dim ? ' dim' : ''}`;
+  return `pn ${extra} t-${d.node.type}${selected ? ' sel' : ''}${d.highlight ? ' hl' : ''}${d.dim ? ' dim' : ''}${d.aiSuggested ? ' ai-suggested' : ''}`;
 }
 
 export const StepNode = memo(({ data, selected }: NodeProps) => {
@@ -52,6 +53,7 @@ export const StepNode = memo(({ data, selected }: NodeProps) => {
           <Icon size={14} />
         </span>
         <span className="pn-label">{n.label || 'Untitled step'}</span>
+        {d.aiSuggested && <span className="ai-node-tag" title="AI-suggested step; review details and any estimates">AI</span>}
         {d.flagged && <span className="pn-flag" title="Highlighted in the analysis" aria-label="Has an analysis finding" />}
       </div>
       <div className="pn-meta">

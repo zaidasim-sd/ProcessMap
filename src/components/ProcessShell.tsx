@@ -137,10 +137,10 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
         <div className="tb-right">
           <SaveStatus />
           <button className="icon-btn" data-tip="Undo (Ctrl+Z)" aria-label="Undo" disabled={!canUndo(process.id)} onClick={() => undo(process.id)}>
-            <I.undo />
+            <I.undo /><span className="mobile-action-label">Undo</span>
           </button>
           <button className="icon-btn" data-tip="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled={!canRedo(process.id)} onClick={() => redo(process.id)}>
-            <I.redo />
+            <I.redo /><span className="mobile-action-label">Redo</span>
           </button>
           <button
             className="version"
@@ -150,14 +150,14 @@ export function ProcessShell({ process, view, children, extra }: { process: Proc
               track('process_saved');
             }}
           >
-            v{process.version}
+            <span>v{process.version}</span><span className="mobile-action-label">Version</span>
           </button>
           {extra}
           <button className="btn ghost sm" aria-label="Share" onClick={() => setModal('share')}>
-            <I.share size={16} /> <span className="hide-sm">Share</span>
+            <I.share size={16} /> <span className="hide-sm">Share</span><span className="mobile-action-label">Share</span>
           </button>
           <button className="btn ghost sm" onClick={() => setModal('export')}>
-            <I.export size={16} /> <span className="hide-sm">Export</span>
+            <I.export size={16} /> <span className="hide-sm">Export</span><span className="mobile-action-label">Export</span>
           </button>
           <span className="demo-chip hide-sm" title="No account needed. This is a demonstration workspace.">
             Demo

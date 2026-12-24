@@ -34,6 +34,8 @@ import { ListView } from './ListView';
 import { nodeTypes, rfType, type LaneData, type PNData } from './nodes';
 import { Onboarding } from './Onboarding';
 import { EdgeProperties, MultiProperties, NodeProperties, ProcessProperties } from './Properties';
+import { AiEditPanel } from './AiEditPanel';
+import { takeProcessProposal } from '../ai/pendingProposal';
 
 type Tool = 'select' | 'pan' | 'connect';
 type Sel = { nodes: string[]; edges: string[] };
@@ -68,14 +70,17 @@ function useNarrow() {
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const snap = (v: number) => Math.round(v / 16) * 16;
 
-function Editor({ p }: { p: Process }) {
+function Editor({ p: savedProcess, initialProposal }: { p: Process; initialProposal?: { process: Process; summary: string } }) {
+  const [proposal, setProposal] = useState<Process | null>(() => initialProposal?.process || null);
+  const [proposalSummary, setProposalSummary] = useState(initialProposal?.summary || '');
+  const p = proposal || savedProcess;
   const a = useAnalysis(p)!;
   const rf = useReactFlow();
   const narrow = useNarrow();
   const onboardingDone = useStore((s) => s.prefs.onboardingDone);
   const [tool, setTool] = useState<Tool>('select');
   const [sel, setSel] = useState<Sel>({ nodes: [], edges: [] });
-  const [panel, setPanel] = useState<{ open: boolean; tab: 'properties' | 'analysis' }>({ open: !narrow, tab: 'properties' });
+  const [panel, setPanel] = useState<{ open: boolean; tab: 'properties' | 'analysis' | 'assistant' }>({ open: !narrow, tab: 'assistant' });
   const [mode, setMode] = useState<'diagram' | 'list'>('diagram');
   const [hl, setHl] = useState<{ ids: Set<string>; key: string | null }>({ ids: new Set(), key: null });
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
@@ -98,6 +103,10 @@ function Editor({ p }: { p: Process }) {
       return n.length === s.nodes.length && e.length === s.edges.length ? s : { nodes: n, edges: e };
     });
   }, [p.nodes, p.edges]);
+
+  useEffect(() => {
+    if (proposal) { setPanel({ open: true, tab: 'assistant' }); setSel({ nodes: [], edges: [] }); setTool('pan'); setMode('diagram'); }
+  }, [proposal]);
 
   const flagged = useMemo(() => new Set(a.findings.flatMap((f) => f.nodeIds)), [a.findings]);
   const collapsed = useMemo(() => new Set(lanesOn ? p.departments.filter((d) => d.collapsed).map((d) => d.id) : []), [p.departments, lanesOn]);
@@ -153,6 +162,7 @@ function Editor({ p }: { p: Process }) {
           flagged: flagged.has(n.id),
           highlight: hl.ids.has(n.id),
           dim: hl.ids.size > 0 && !hl.ids.has(n.id),
+          aiSuggested: n.meta?.aiSuggested === 'true',
         };
         out.push({
           id: n.id,
@@ -189,7 +199,9 @@ function Editor({ p }: { p: Process }) {
         const sides = edgeSides(s, t, horizontal, isBack);
         const selected = sel.edges.includes(e.id);
         const lit = hl.ids.has(e.source) && hl.ids.has(e.target);
-        const color = selected ? '#294C3D' : lit ? '#B98A2C' : '#9AA39C';
+        const before = proposal ? savedProcess.edges.find((x) => x.id === e.id) : undefined;
+        const aiChanged = !!proposal && (!before || before.label !== e.label || before.source !== e.source || before.target !== e.target);
+        const color = selected ? '#294C3D' : aiChanged ? '#147C56' : lit ? '#B98A2C' : '#9AA39C';
         const label = [e.label, e.probability !== null && e.probability !== undefined ? `${e.probability}%` : ''].filter(Boolean).join(' · ');
         return {
           id: e.id,
@@ -206,11 +218,11 @@ function Editor({ p }: { p: Process }) {
           labelBgBorderRadius: 4,
           selected,
           markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color },
-          style: { stroke: color, strokeWidth: selected || lit ? 2 : 1.4, strokeDasharray: isBack ? '5 4' : undefined },
+          style: { stroke: color, strokeWidth: selected || lit || aiChanged ? 2.4 : 1.4, strokeDasharray: aiChanged ? '7 4' : isBack ? '5 4' : undefined },
           ariaLabel: `Connection from ${s.label} to ${t.label}`,
         } as Edge;
       });
-  }, [p.edges, p.nodes, horizontal, back, sel.edges, hl.ids]);
+  }, [p.edges, p.nodes, horizontal, back, sel.edges, hl.ids, proposal, savedProcess.edges]);
 
   /* ---------- mutations ---------- */
   const addEdge = useCallback(
@@ -425,6 +437,7 @@ function Editor({ p }: { p: Process }) {
   /* ---------- keyboard ---------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (proposal) return;
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (document.querySelector('.modal')) return;
@@ -495,12 +508,12 @@ function Editor({ p }: { p: Process }) {
   };
 
   const tools: { id: string; label: string; short?: string; key: string; icon: JSX.Element; on?: boolean; act: () => void; tour?: string; mobile?: boolean }[] = [
-    { id: 'select', label: 'Select', key: 'V', icon: <I.select />, on: tool === 'select', act: () => setTool('select'), mobile: true },
+    { id: 'select', label: 'Select', short: 'Select', key: 'V', icon: <I.select />, on: tool === 'select', act: () => setTool('select'), mobile: true },
     { id: 'add', label: 'Add step', short: 'Step', key: 'A', icon: <I.step />, on: addOpen, act: () => setAddOpen((x) => !x), tour: 'add-step', mobile: true },
     { id: 'decision', label: 'Add decision', short: 'Decision', key: 'Q', icon: <I.decision />, act: () => setDecisionPrompt(true), mobile: true },
-    { id: 'startend', label: p.nodes.some((n) => n.type === 'start') ? 'Add end' : 'Add start', short: 'Start/End', key: '', icon: <I.startEnd />, act: addStartEnd },
+    { id: 'startend', label: p.nodes.some((n) => n.type === 'start') ? 'Add end' : 'Add start', short: 'Start', key: '', icon: <I.startEnd />, act: addStartEnd },
     { id: 'connect', label: 'Connect steps', short: 'Connect', key: 'C', icon: <I.connect />, on: tool === 'connect', act: () => setTool(tool === 'connect' ? 'select' : 'connect'), mobile: true },
-    { id: 'note', label: 'Add note', key: 'N', icon: <I.note />, act: () => addNode('annotation'), mobile: true },
+    { id: 'note', label: 'Add note', short: 'Note', key: 'N', icon: <I.note />, act: () => addNode('annotation'), mobile: true },
     {
       id: 'lanes',
       label: lanesOn ? 'Hide swimlanes' : 'Departments and swimlanes',
@@ -519,13 +532,13 @@ function Editor({ p }: { p: Process }) {
       },
     },
     { id: 'pan', label: 'Pan (or hold Space)', key: 'H', icon: <I.pan />, on: tool === 'pan', act: () => setTool(tool === 'pan' ? 'select' : 'pan'), mobile: true },
-    { id: 'delete', label: 'Delete selection', key: 'Del', icon: <I.trash />, act: deleteSelection, mobile: true },
+    { id: 'delete', label: 'Delete selection', short: 'Delete', key: 'Del', icon: <I.trash />, act: deleteSelection, mobile: true },
   ];
 
   const panelEl = (
-    <aside className={`rpanel${panel.open ? ' open' : ''}`} aria-label="Properties and analysis" data-tour="panel">
+    <aside className={`rpanel${panel.open ? ' open' : ''}${proposal ? ' ai-review-panel' : ''}`} aria-label="Properties, analysis and AI editing" data-tour="panel">
       <div className="rpanel-tabs" role="tablist">
-        <button role="tab" aria-selected={panel.tab === 'properties'} className={panel.tab === 'properties' ? 'on' : ''} onClick={() => setPanel({ open: true, tab: 'properties' })}>
+        <button role="tab" aria-selected={panel.tab === 'properties'} className={panel.tab === 'properties' ? 'on' : ''} disabled={!!proposal} onClick={() => setPanel({ open: true, tab: 'properties' })}>
           Properties
         </button>
         <button
@@ -533,6 +546,7 @@ function Editor({ p }: { p: Process }) {
           data-tour="analysis-tab"
           aria-selected={panel.tab === 'analysis'}
           className={panel.tab === 'analysis' ? 'on' : ''}
+          disabled={!!proposal}
           onClick={() => {
             setPanel({ open: true, tab: 'analysis' });
             track('analysis_opened', { view: 'panel' });
@@ -541,16 +555,20 @@ function Editor({ p }: { p: Process }) {
           Analysis
           {a.findings.length > 0 && <span className="count">{a.findings.length}</span>}
         </button>
+        <button role="tab" aria-selected={panel.tab === 'assistant'} className={`ai-tab${panel.tab === 'assistant' ? ' on' : ''}`} onClick={() => setPanel({ open: true, tab: 'assistant' })}>
+          <span aria-hidden="true">✦</span> Describe edit
+        </button>
         <button className="icon-btn sm" aria-label="Close panel" onClick={() => setPanel((s) => ({ ...s, open: false }))}>
           <I.close size={16} />
         </button>
       </div>
-      <div className="rpanel-body">{panel.tab === 'properties' ? props : <AnalysisPanel p={p} a={a} onFocus={focusNodes} focused={hl.key} />}</div>
+      <div className="rpanel-body">{panel.tab === 'properties' ? props : panel.tab === 'analysis' ? <AnalysisPanel p={p} a={a} onFocus={focusNodes} focused={hl.key} /> : <AiEditPanel process={savedProcess} proposal={proposal} initialSummary={proposalSummary} onPropose={(next, summary) => { setProposal(next); setProposalSummary(summary || 'Review the AI-suggested map change.'); }} onAccept={() => { if (proposal) { updateProcess(savedProcess.id, () => proposal); setProposal(null); setProposalSummary(''); setPanel({ open: true, tab: 'assistant' }); toast('AI-suggested change accepted. You can undo it from the toolbar.'); } }} onDiscard={() => { setProposal(null); setProposalSummary(''); setPanel({ open: true, tab: 'assistant' }); toast('Draft discarded. Your saved map is unchanged.'); }} />}</div>
     </aside>
   );
 
   return (
     <div className={`editor tool-${tool}${narrow ? ' narrow' : ''}`}>
+      {proposal && <div className="ai-draft-banner" role="status"><span><strong>Draft preview</strong> · Not saved yet.</span><button className="link-btn sm" onClick={() => setProposal(null)}>Discard draft</button></div>}
       <div className="toolbar" role="toolbar" aria-label="Canvas tools" aria-orientation={narrow ? 'horizontal' : 'vertical'}>
         {tools
           .filter((t) => !narrow || t.mobile)
@@ -563,7 +581,7 @@ function Editor({ p }: { p: Process }) {
                 data-tip={t.id === 'add' && addOpen ? undefined : `${t.label}${t.key ? ` (${t.key})` : ''}`}
                 data-tour={t.tour}
                 onClick={t.act}
-                disabled={mode === 'list' && ['select', 'connect', 'pan', 'lanes'].includes(t.id)}
+                disabled={!!proposal || (mode === 'list' && ['select', 'connect', 'pan', 'lanes'].includes(t.id))}
               >
                 {t.icon}
                 {t.short && <span className="tool-lbl">{t.short}</span>}
@@ -623,15 +641,17 @@ function Editor({ p }: { p: Process }) {
               </button>
             );
           })()}
+          <button className="btn primary sm ai-open-button ai-open-mobile" onClick={() => setPanel({ open: true, tab: 'assistant' })}><svg className="ai-edit-button-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" fill="currentColor"/><path d="m15.7 2 .6 1.7L18 4.3l-1.7.6-.6 1.6-.6-1.6-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor"/></svg> Describe an edit</button>
           {!panel.open && (
             <button className="btn ghost sm panel-open" onClick={() => setPanel({ open: true, tab: 'analysis' })}>
               <I.panel size={15} /> Analysis{a.findings.length ? ` · ${a.findings.length}` : ''}
             </button>
           )}
         </div>
+        <button className="btn primary ai-open-button ai-open-desktop" onClick={() => setPanel({ open: true, tab: 'assistant' })}><svg className="ai-edit-button-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" fill="currentColor"/><path d="m15.7 2 .6 1.7L18 4.3l-1.7.6-.6 1.6-.6-1.6-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor"/></svg> Describe an edit</button>
         {tool === 'connect' && (
           <div className="mode-hint" role="status">
-            {connectFrom ? `From “${p.nodes.find((n) => n.id === connectFrom)?.label}”: now click the step it leads to.` : 'Click the first step, then the step it leads to.'}
+            <span className="mode-hint-text">{connectFrom ? `From “${p.nodes.find((n) => n.id === connectFrom)?.label}”: now click the step it leads to.` : 'Click the first step, then the step it leads to.'}</span>
             <button className="link-btn sm" onClick={() => { setTool('select'); setConnectFrom(null); }}>
               Done
             </button>
@@ -659,6 +679,7 @@ function Editor({ p }: { p: Process }) {
           <div
             className="flow"
             onDoubleClick={(e) => {
+              if (proposal) return;
               if ((e.target as HTMLElement).classList.contains('react-flow__pane')) addNode('activity', rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
             }}
           >
@@ -667,7 +688,7 @@ function Editor({ p }: { p: Process }) {
                 <h3>Start with a blank canvas</h3>
                 <p>Add a start point, then the first step. Double-click anywhere to add an activity.</p>
                 <div className="row gap8">
-                  <button className="btn primary sm" onClick={() => addNode('start')}>
+                  <button className="btn primary sm" disabled={!!proposal} onClick={() => addNode('start')}>
                     Add start point
                   </button>
                   <button className="btn ghost sm" onClick={() => addNode('activity')}>
@@ -707,6 +728,10 @@ function Editor({ p }: { p: Process }) {
               multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
               selectionOnDrag={tool === 'select' && !narrow}
               panOnDrag={tool === 'pan' || narrow ? true : [1, 2]}
+              nodesDraggable={!proposal}
+              nodesConnectable={!proposal}
+              elementsSelectable={!proposal}
+              edgesReconnectable={!proposal}
               selectionMode={SelectionMode.Partial}
               zoomOnDoubleClick={false}
               minZoom={0.2}
@@ -843,10 +868,11 @@ function ZoomBar({ onFit, onLayout }: { onFit: () => void; onLayout: () => void 
 }
 
 export function EditorView({ process }: { process: Process }) {
+  const [initialProposal] = useState(() => takeProcessProposal(process.id));
   return (
     <ReactFlowProvider>
       <ProcessShell process={process} view="map">
-        <Editor p={process} />
+        <Editor p={process} initialProposal={initialProposal} />
       </ProcessShell>
     </ReactFlowProvider>
   );

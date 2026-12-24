@@ -64,6 +64,7 @@ export function NodeProperties({ p, node, a, onDelete, onDuplicate }: { p: Proce
         <span className={`type-dot t-${node.type}`} />
         <span>{NODE_TYPE_LABEL[node.type]}</span>
       </div>
+      {node.meta?.aiSuggested === 'true' && <div className="notice amber ai-estimate-notice"><strong>AI-suggested step</strong><span>Review the wording and path. Any entered times are estimates from the description; blank values mean unknown.</span></div>}
       <Section title="Basic information">
         <TextField label={node.type === 'annotation' ? 'Note' : node.type === 'decision' ? 'Decision question' : 'Name'} value={node.label} placeholder={node.type === 'decision' ? 'Has the request been approved?' : 'For example Review request'} multiline={node.type === 'annotation'} onChange={(v) => updNode(p, node.id, { label: v }, 'label')} />
         {node.type !== 'annotation' && node.type !== 'start' && node.type !== 'end' && <TextField label="Owner" value={node.role || ''} placeholder="For example, Request reviewer" onChange={(v) => updNode(p, node.id, { role: v }, 'role')} />}

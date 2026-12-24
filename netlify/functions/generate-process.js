@@ -101,7 +101,7 @@ function validateAndSanitize(raw) {
     }
   }
 
-  return { name, steps, connections };
+  return { name, steps, connections, summary: typeof raw.summary === 'string' ? raw.summary.trim().slice(0, 500) : undefined };
 }
 
 function json(statusCode, body, extraHeaders = {}) {
@@ -116,6 +116,8 @@ exports.handler = async function (event) {
   if (event.httpMethod !== 'POST') {
     return json(405, { error: 'Method not allowed' });
   }
+
+  if (event.body && event.body.length > 60000) return json(413, { error: 'This request is too large. Please shorten the process description.' });
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -143,17 +145,37 @@ exports.handler = async function (event) {
     return json(413, { error: 'Description is too long. Please keep it under 8,000 characters.' });
   }
 
+  const isEdit = body.mode === 'edit';
+  if (body.mode && !['generate', 'edit'].includes(body.mode)) return json(400, { error: 'Unsupported AI operation.' });
+  if (isEdit && (!body.process || !Array.isArray(body.process.steps) || !Array.isArray(body.process.connections) || body.process.steps.length > 30 || body.process.connections.length > 80)) {
+    return json(400, { error: 'The current process map is invalid or too large to edit.' });
+  }
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const prompt = [
-    'Convert the following plain-language process description into a structured process map JSON.',
+    isEdit
+      ? 'Apply the user instruction to the supplied existing ProcessMap process. Return a complete updated map, not an explanation.'
+      : 'Convert the following plain-language process description into a structured process map JSON.',
     'Rules:',
-    '- Return JSON only with keys: name (string), steps (array), connections (array).',
+    '- Return JSON only with keys: name (string), steps (array), connections (array), summary (short string).',
     '- Each step: { id, type, label, description, department, role, activeMinutes, waitingHours, systems }.',
     '- type must be one of: activity, decision, approval, waiting, document, system, external.',
     '- Leave activeMinutes and waitingHours as null unless explicitly stated in the text.',
     '- Each connection: { sourceStepId, targetStepId, label } (label optional, e.g. "Yes" / "No" for decisions).',
-    '',
-    `Process description:\n${description}`,
+    ...(isEdit ? [
+      '- Preserve every existing step ID and all existing steps unless the user explicitly asks to remove or replace one.',
+      '- Preserve existing step details and connections unless the requested edit requires changing them.',
+      '- Give new steps new unique IDs. Keep decision outcomes clear and label branches Yes and No when appropriate.',
+      '- Do not invent times, costs, savings, volumes, probabilities, or business facts. Keep unprovided numeric values null.',
+      '- Keep existing numeric times unchanged unless the user explicitly provides a replacement value. Never claim a guaranteed reduction.',
+      '- Keep the process name unchanged unless the instruction requests a rename.',
+      '',
+      `Current process map JSON:\n${JSON.stringify(body.process)}`,
+      '',
+      `User edit instruction:\n${description}`,
+    ] : [
+      '',
+      `Process description:\n${description}`,
+    ]),
   ].join('\n');
 
   try {

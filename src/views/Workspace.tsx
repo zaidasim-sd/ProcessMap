@@ -97,9 +97,10 @@ export function StartView() {
   const [aiText, setAiText] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
+  const [aiConsent, setAiConsent] = useState(false);
 
   async function handleGenerateFromWords() {
-    if (!aiText.trim() || aiBusy) return;
+    if (!aiText.trim() || !aiConsent || aiBusy) return;
     setAiError('');
     setAiBusy(true);
     try {
@@ -121,18 +122,23 @@ export function StartView() {
         <p className="muted">Nothing to install and no registration. You can change direction at any time.</p>
         <section className="card ai-start-card">
           <h2 style={{ marginTop: 0 }}>Describe a process in plain words</h2>
-          <p className="muted">Write how the work flows from start to finish. AI will build an editable process map.</p>
+          <p className="muted">Describe the steps in everyday words. Review the editable map before using it.</p>
           <textarea
             aria-label="Describe how the process works"
-            aria-describedby={aiError ? 'ai-start-error' : undefined}
+            aria-describedby={aiError ? 'ai-start-error' : 'ai-start-privacy'}
             rows={3}
             style={{ width: '100%', marginBottom: 10 }}
             value={aiText}
             onChange={(e) => setAiText(e.target.value)}
             placeholder="For example: A customer submits an order, finance checks payment, if approved warehouse packs and ships, otherwise support notifies the customer."
           />
+          <div className="notice ai-privacy-notice" id="ai-start-privacy">
+            <strong>Before you generate</strong>
+            <span>Your description will be sent securely to Vision71’s AI service to prepare a process map. Do not include confidential or personal information. AI suggestions and any times should be reviewed; unspecified values remain unknown.</span>
+          </div>
+          <label className="ai-consent"><input type="checkbox" checked={aiConsent} onChange={(e) => setAiConsent(e.target.checked)} /><span>I understand my description will be sent to the AI service.</span></label>
           <div className="row gap8" style={{ alignItems: 'center' }}>
-            <button className="btn primary" disabled={aiBusy || !aiText.trim()} onClick={() => void handleGenerateFromWords()}>
+            <button className="btn primary" disabled={aiBusy || !aiText.trim() || !aiConsent} onClick={() => void handleGenerateFromWords()}>
               {aiBusy ? 'Generating map…' : 'Generate interactive map'}
             </button>
           </div>

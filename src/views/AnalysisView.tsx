@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { track } from '../analytics';
 import { metric, Stat, StatusBadge } from '../components/Metrics';
 import { ProcessShell } from '../components/ProcessShell';
-import { BarRow, Empty, toast } from '../components/ui';
+import { BarRow, Empty, Modal, toast } from '../components/ui';
+import { buildEditedProcess, proposeProcessEdit } from '../ai/generateProcess';
+import { stageProcessProposal } from '../ai/pendingProposal';
 import { applyFix, canFix, describeFix } from '../engine/fixes';
+import type { Finding } from '../engine/findings';
 import type { Process } from '../engine/types';
 import { NODE_TYPE_LABEL } from '../engine/types';
 import { fmtDuration, fmtHours, fmtMoney, fmtNum, fmtPct, plural } from '../engine/units';
@@ -33,6 +36,40 @@ export function contributionRows(p: Process, a: Analysis) {
 export function AnalysisView({ process: p }: { process: Process }) {
   const a = useAnalysis(p)!;
   const [costBy, setCostBy] = useState<'department' | 'activity'>('department');
+  const [aiFinding, setAiFinding] = useState<Finding | null>(null);
+  const [aiConsent, setAiConsent] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  async function prepareAiFix() {
+    if (!aiFinding || !aiConsent || aiBusy) return;
+    const finding = aiFinding;
+    const instruction = [
+      'Suggest a conservative, practical process-map change that addresses the finding below.',
+      `Finding: ${finding.title}`,
+      `Observation: ${finding.what}`,
+      `Inputs: ${finding.inputs}`,
+      `Why it matters: ${finding.why}`,
+      `What should be investigated: ${finding.investigate}`,
+      'Preserve the existing process steps and numeric assumptions unless a structural edit is necessary. Do not invent time, cost, volume, probabilities, savings, or business facts. Make no claim that a change is guaranteed to save time or money. Return a reviewable map suggestion only.',
+    ].join('\n');
+    setAiBusy(true);
+    setAiError('');
+    try {
+      const payload = await proposeProcessEdit(p, instruction);
+      const draft = buildEditedProcess(p, payload, instruction);
+      const changed = JSON.stringify({ nodes: draft.nodes, edges: draft.edges }) !== JSON.stringify({ nodes: p.nodes, edges: p.edges });
+      if (!changed) throw new Error('The AI could not suggest a concrete map change for this finding. Your process was left unchanged.');
+      stageProcessProposal(p.id, draft, `AI suggestion for “${finding.title}”. ${payload.summary || 'Review the affected steps and connections before accepting.'}`);
+      setAiFinding(null);
+      setAiConsent(false);
+      nav('map', p.id);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Could not prepare an AI process suggestion.');
+    } finally {
+      setAiBusy(false);
+    }
+  }
   const [impactBy, setImpactBy] = useState<'time' | 'cost'>('time');
   useEffect(() => track('analysis_opened', { view: 'dashboard' }), []);
   const hpd = p.settings.workingHoursPerDay;
@@ -234,6 +271,7 @@ export function AnalysisView({ process: p }: { process: Process }) {
                         ) : (
                           <span className="muted small" title="Requires a business or structural decision">No automatic fix</span>
                         )}
+                        {f.nodeIds.length > 0 && <button className="btn ghost sm" onClick={() => { setAiFinding(f); setAiConsent(false); setAiError(''); }}>Ask AI to draft a fix</button>}
                       </div>
                     </article>
                   ))}
@@ -311,6 +349,14 @@ export function AnalysisView({ process: p }: { process: Process }) {
           </button>
         </div>
       </main>
+      {aiFinding && <Modal title="Ask AI to draft a process change" onClose={() => { if (!aiBusy) { setAiFinding(null); setAiError(''); } }} footer={<><button className="btn ghost" disabled={aiBusy} onClick={() => setAiFinding(null)}>Cancel</button><button className="btn primary" disabled={!aiConsent || aiBusy} onClick={() => void prepareAiFix()}>{aiBusy ? 'Preparing draft…' : 'Prepare draft'}</button></>}>
+        <p><strong>{aiFinding.title}</strong></p>
+        <p className="muted">{aiFinding.what}</p>
+        <div className="notice ai-privacy-notice"><strong>Before you send</strong><span>Your process steps, connections, and this finding will be sent securely to Vision71’s AI service for a draft suggestion. Do not continue with confidential or personal information. No savings are guaranteed.</span></div>
+        <label className="ai-consent"><input type="checkbox" checked={aiConsent} onChange={(e) => setAiConsent(e.target.checked)} /><span>I understand the process map and finding will be sent to the AI service.</span></label>
+        {aiBusy && <p className="fine" role="status" aria-live="polite">The saved process is unchanged while the AI prepares a draft.</p>}
+        {aiError && <div className="notice amber" role="alert">{aiError}</div>}
+      </Modal>}
     </ProcessShell>
   );
 }
