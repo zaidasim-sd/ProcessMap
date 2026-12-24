@@ -6,6 +6,7 @@ import { I } from '../components/Icons';
 import { AppLayout, Footer, PublicHeader } from '../components/Site';
 import { Empty, Modal, NumField, SelectField, TextField, Toggle, toast } from '../components/ui';
 import { instantiate, TEMPLATES, type TemplateInfo } from '../data/templates';
+import { generateProcessFromWords } from '../ai/generateProcess';
 import { makeProcess } from '../engine/build';
 import { defaultSettings } from '../engine/build';
 import type { Process } from '../engine/types';
@@ -32,12 +33,48 @@ export function applyTemplate(t: TemplateInfo) {
 export function StartView() {
   const tpl = TEMPLATES.find((t) => t.id === 'purchase')!;
   const preview = useMemo(() => tpl.build!(), [tpl]);
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  async function handleGenerateFromWords() {
+    if (!aiText.trim() || aiBusy) return;
+    setAiError('');
+    setAiBusy(true);
+    try {
+      const p = await generateProcessFromWords(aiText.trim());
+      addProcess(p);
+      nav('map', p.id);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Could not generate process map.');
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
   return (
     <div className="public">
       <PublicHeader />
       <main className="start-page">
         <h1>How would you like to begin?</h1>
         <p className="muted">Nothing to install and no registration. You can change direction at any time.</p>
+        <section className="card" style={{ marginBottom: 20, padding: 20 }}>
+          <h2 style={{ marginTop: 0 }}>Describe a process in plain words</h2>
+          <p className="muted">Write how the work flows from start to finish. AI will build an editable process map.</p>
+          <textarea
+            rows={3}
+            style={{ width: '100%', marginBottom: 10 }}
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            placeholder="For example: A customer submits an order, finance checks payment, if approved warehouse packs and ships, otherwise support notifies the customer."
+          />
+          <div className="row gap8" style={{ alignItems: 'center' }}>
+            <button className="btn primary" disabled={aiBusy || !aiText.trim()} onClick={() => void handleGenerateFromWords()}>
+              {aiBusy ? 'Generating map…' : 'Generate interactive map'}
+            </button>
+          </div>
+          {aiError && <p className="notice amber" role="alert" style={{ marginTop: 10 }}>{aiError}</p>}
+        </section>
         <div className="start-grid">
           <button className="start-card" onClick={() => nav('map', createBlank())}>
             <div className="start-visual blank">
